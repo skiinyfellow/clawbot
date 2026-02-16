@@ -1,0 +1,57 @@
+# CLAWBOT Configuration
+
+# MetaAPI Settings
+metaapi:
+  account_id: ""
+  token: ""
+  symbols:
+    - NAS100
+    - BTCUSD
+  timeframes:
+    M1:
+      candles: 500
+      refresh: 60
+    M5:
+      candles: 500
+      refresh: 300
+    M15:
+      candles: 500
+      refresh: 900
+
+# Polymarket Settings
+polymarket:
+  api_key: ""
+  api_secret: ""
+  endpoint: "https://clob.polymarket.com"
+  # Liquidity parameters
+  min_depth: 10000  # Minimum orderbook depth in USD
+  max_spread: 0.015  # Maximum spread (1.5%)
+
+# Trading Settings
+trading:
+  # Bayesian engine
+  min_edge: 0.08  # Minimum edge threshold (8%)
+
+  # Kelly sizing
+  kelly_fraction: 0.25  # Fractional Kelly multiplier
+  min_risk: 0.01  # Minimum risk per trade (1%)
+  max_risk: 0.05  # Maximum risk per trade (5%)
+
+  # Monte Carlo
+  monte_carlo_paths: 50000
+  max_ruin_prob: 0.10  # Maximum allowed ruin probability (10%)
+
+  # Risk management
+  max_daily_trades: 10
+  max_concurrent_positions: 3
+
+# Logging
+logging:
+  level: "INFO"
+  file: "clawbot.log"
+  console: true
+
+# Execution
+execution:
+  simulate: false  # Set to true for paper trading
+  order_timeout: 30  # seconds
