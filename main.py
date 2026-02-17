@@ -20,9 +20,22 @@ load_dotenv()
 
 from src.module_8_loop import CLAWBOT, ON_SWITCH_FILE, OFF_SWITCH_FILE, HEALTH_FILE
 from src.utils.logger import setup_logger
-from src.utils import logger as logger_module
 
 logger = setup_logger("CLAWBOT.main")
+
+ENGINE_NAMES = {
+    1: "Liquidity Fade (Standard)",
+    2: "Degen Liquidity Fade",
+    3: "DJ Mode (Polymarket)",
+    4: "DJ Mode Income"
+}
+
+ENGINE_DESCRIPTIONS = {
+    1: "5% risk, 1:5 RR, survival mode",
+    2: "100% capital, explosive, one loss = wipeout",
+    3: "Bayesian edge + ladder martingale",
+    4: "Fractional Kelly, monthly skimming"
+}
 
 
 def cmd_on():
@@ -54,6 +67,18 @@ def cmd_status():
     print(f"  OFF: {OFF_SWITCH_FILE.exists()}")
 
 
+def cmd_engines():
+    """List available engines."""
+    print("\n🐸 CLAWBOT ENGINES:")
+    print("=" * 50)
+    for num, name in ENGINE_NAMES.items():
+        desc = ENGINE_DESCRIPTIONS[num]
+        print(f"  {num} - {name}")
+        print(f"     {desc}")
+        print()
+    print("Change engine in config/config.yaml")
+
+
 def main():
     """Main entry point."""
     parser = argparse.ArgumentParser(
@@ -63,16 +88,18 @@ def main():
 Examples:
   python main.py                    Start CLAWBOT
   python main.py --simulate         Start in simulation mode
+  python main.py --engine 3          Use DJ Mode (Polymarket)
+  python main.py engines             List available engines
   python main.py on                  Turn on (while running)
   python main.py off                 Turn off (while running)
-  python main.py status               Show status
+  python main.py status              Show status
         """
     )
     parser.add_argument(
         'command',
         nargs='?',
-        choices=['on', 'off', 'status'],
-        help='Control command: on, off, status'
+        choices=['on', 'off', 'status', 'engines'],
+        help='Control command: on, off, status, engines'
     )
     parser.add_argument(
         '--config',
@@ -89,6 +116,12 @@ Examples:
         type=float,
         default=10000,
         help='Initial capital'
+    )
+    parser.add_argument(
+        '--engine',
+        type=int,
+        choices=[1, 2, 3, 4],
+        help='Trading engine (1-4)'
     )
     parser.add_argument(
         '--log-level',
@@ -109,32 +142,42 @@ Examples:
     elif args.command == 'status':
         cmd_status()
         return
+    elif args.command == 'engines':
+        cmd_engines()
+        return
 
     # Set capital
     os.environ['INITIAL_CAPITAL'] = str(args.capital)
 
+    # Load config
+    import yaml
+    config_path = Path(args.config)
+    if config_path.exists():
+        with open(config_path, 'r') as f:
+            config = yaml.safe_load(f)
+
+    # Override engine if specified
+    if args.engine:
+        config['engine'] = args.engine
+        logger.info(f"Engine override: {args.engine}")
+
     # Override simulate in config
     if args.simulate:
-        import yaml
-        config_path = Path(args.config)
-        if config_path.exists():
-            with open(config_path, 'r') as f:
-                config = yaml.safe_load(f)
-            config['execution']['simulate'] = True
-            with open(config_path, 'w') as f:
-                yaml.dump(config, f)
-            logger.info("Simulation mode enabled")
+        config['execution']['simulate'] = True
+        logger.info("Simulation mode enabled")
+
+    # Show engine info
+    engine = config.get('engine', 3)
+    engine_name = ENGINE_NAMES.get(engine, "Unknown")
+    print("=" * 50)
+    print(f"🐸 CLAWBOT - {engine_name}")
+    print("=" * 50)
 
     # Create and start CLAWBOT
     logger.info("Starting CLAWBOT...")
     logger.info(f"Config: {args.config}")
     logger.info(f"Capital: ${args.capital:.2f}")
-    print("=" * 50)
-    print("CLAWBOT 24/7 Control:")
-    print("  python main.py on      - Turn on")
-    print("  python main.py off     - Turn off")
-    print("  python main.py status  - Show status")
-    print("=" * 50)
+    logger.info(f"Engine: {engine} ({engine_name})")
 
     bot = CLAWBOT(config_path=args.config)
 
@@ -144,6 +187,13 @@ Examples:
 
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
+
+    print("\n🐸 CONTROL:")
+    print("  python main.py on      - Turn on")
+    print("  python main.py off    - Turn off")
+    print("  python main.py status - Show status")
+    print("  python main.py engines - List engines")
+    print("=" * 50)
 
     try:
         bot.start()

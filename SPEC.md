@@ -1,11 +1,167 @@
 # CLAWBOT - Cross-Market Probability Trader
 
+---
+
+## 🐸 WIRING BLUEPRINT
+
+**CLAWBOT is a three-layer machine:**
+
+```
+MARKET DATA  →  DECISION ENGINE  →  EXECUTION
+```
+
+Each layer is independent, redundant, and hot-swappable.
+
+### 1. MARKET DATA LAYER (Reality Feed)
+
+| Source | Purpose |
+|--------|---------|
+| MetaTrader 5 (via MetaAPI) | NAS100 OHLC, ticks, depth |
+| Polymarket | Odds, volume, liquidity |
+| Crypto Feeds (BTC) | Bayesian prior engine |
+
+**Why MT5?** Tick-accurate, all timeframes, no scraping, no delays
+
+**Validation:** No gaps, no duplicates, no timestamp drift. Corruption → DATA HALT
+
+### 2. SIGNAL ENGINE (Liquidity Brain)
+
+Inputs: MT5 candles, BTC feeds, Polymarket odds
+
+Outputs: {direction, FVG_zone, entry, stop, target, posterior_probability, market_price, edge}
+
+No signal → no trade.
+
+### 3. RISK ENGINE (Capital Brain)
+
+Chooses: Which engine, how much, whether allowed
+
+Runs: Kelly, DJ ladder, Drawdown caps, Monte Carlo
+
+### 4. EXECUTION LAYER (Hands)
+
+**MT5:** Market orders, stop loss, take profit
+**Polymarket:** Buy outcome, close, lock profits
+
+Atomic: If order fails → abort
+
+### 5. AUTONOMOUS LOOP
+
+Fetch → Validate → Detect → Calculate → Size → Execute → Repeat
+
+### 🧠 What Makes It Unkillable
+
+| Threat | Defense |
+|--------|---------|
+| Bad signals | Liquidity + FVG + Structure |
+| False belief | Bayesian posterior |
+| Overbetting | Kelly |
+| Losing streak | DJ ladder |
+| Black swan | Monte Carlo |
+| Thin markets | Liquidity filter |
+
+---
+
 ## Project Overview
 
 - **Project Name**: CLAWBOT
 - **Type**: Autonomous trading system
 - **Core Functionality**: Harvests stop-hunts and exploits LMSR lag through probabilistic arbitrage across MetaAPI (MT5) and Polymarket
 - **Target Users**: Quantitative traders seeking asymmetric edge
+
+---
+
+## 🐸 THE FOUR ENGINES
+
+All four engines fire off the same **Liquidity Fade Trigger** signal but use different money management:
+
+### 🔥 THE SHARED SIGNAL — Liquidity Fade
+
+Fires only when ALL of this is true:
+
+1. **Liquidity Sweep** - Price takes out obvious highs/lows (stops harvested)
+2. **Fair Value Gap (FVG)** - After sweep, price moves violently leaving a vacuum
+3. **Return into FVG** - Price retraces into the gap (trapped traders fill)
+4. **Market Structure Shift** - Lower highs / higher lows confirm reversal
+
+---
+
+### 🟢 ENGINE 1 — Liquidity Fade (Standard)
+
+**The professional trader mode.**
+
+- Risk: 5% per trade
+- Reward: 1:5 (5R)
+- One position at a time
+- No martingale
+- No compounding beyond normal equity growth
+
+This is what hedge funds run. Slow. Relentless. Very hard to kill.
+
+---
+
+### 🔴 ENGINE 2 — Degen Liquidity Fade
+
+**The nuclear version.**
+
+- Same signal, same 5R target
+- Risk: 100% of capital on every trade
+- One loss = wipeout
+- Manual reload required
+
+Explosive upside. Not for survival — for strike capital.
+
+---
+
+### 🟣 ENGINE 3 — DJ Mode (Polymarket)
+
+**The dangerous one.**
+
+Trades beliefs, not price. Uses:
+- Polymarket odds (crowd belief)
+- Bitcoin price feeds
+- Bayesian posterior probability
+
+If posterior > market by 8%+, it's a bet with edge.
+
+**Then applies controlled martingale:**
+
+```
+risk = base_balance × 0.05 × 2^ladder_level
+
+Win → double
+2 wins → reset (LOCK profits)
+Loss → reset (base_balance preserved)
+```
+
+This is how casinos work. Winning streaks compound. Losing streaks harmless.
+
+---
+
+### 🟡 ENGINE 4 — DJ Mode Income (ATM Machine)
+
+**Your salary engine.**
+
+- Same Bayesian edge
+- Same Polymarket
+- No martingale
+- Fractional Kelly only
+- Max drawdown limits
+- Monthly profit skimming
+
+Goal: Pay you forever.
+
+---
+
+### 🧠 The Monte Carlo Guardian
+
+Every engine is filtered by one final boss:
+
+**Before any trade:** Clawbot simulates 50,000 futures.
+
+If Risk of ruin > 10% → Trade rejected.
+
+This is why the system doesn't die.
 
 ---
 

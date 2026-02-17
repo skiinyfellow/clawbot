@@ -1,12 +1,12 @@
 """
 Module 5 — Position Sizing
 
-Kelly Criterion position sizing.
+DJ Mode Profit-Ladder Engine.
 """
 
 import numpy as np
 from typing import Optional
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import yaml
 
 from src.utils.logger import setup_logger
@@ -17,213 +17,196 @@ logger = setup_logger("CLAWBOT.M5Sizing")
 @dataclass
 class PositionSize:
     """Position size calculation result."""
-    kelly_fraction: float      # Raw Kelly fraction
-    adjusted_fraction: float   # Fractional Kelly (clamped)
-    dollar_amount: float       # Position size in dollars
-    risk_amount: float         # Risk amount in dollars
-    confidence: float          # Confidence multiplier
+    risk_amount: float       # Risk amount in dollars
+    dollar_amount: float     # Position size (bet amount)
+    reward_risk_ratio: float # Reward to risk ratio
+    ladder_level: int        # Current ladder level
+    base_balance: float      # Locked profit baseline
+    details: dict = field(default_factory=dict)
 
 
-class KellySizer:
-    """Kelly Criterion position sizing."""
+@dataclass
+class LadderState:
+    """DJ Mode ladder state."""
+    balance: float
+    base_balance: float
+    ladder_level: int
+    wins_in_streak: int = 0
 
-    def __init__(self, config_path: str = "config/config.yaml"):
-        """Initialize Kelly sizer with config."""
+
+class DJModeSizer:
+    """
+    DJ Mode Profit-Ladder Engine.
+
+    Ladder formula:
+    risk = base_balance × r × (2 ^ ladder_level)
+
+    On Win:
+    - profit = risk × RR
+    - balance += profit
+    - ladder_level += 1
+    - If 2 consecutive wins: base_balance = balance, ladder_level = 0 (LOCK)
+
+    On Loss:
+    - balance -= risk
+    - ladder_level = 0
+    - base_balance stays same (locked profits protected)
+    """
+
+    def __init__(
+        self,
+        config_path: str = "config/config.yaml",
+        initial_capital: float = 10000
+    ):
+        """Initialize DJ Mode sizer."""
         with open(config_path, 'r') as f:
             config = yaml.safe_load(f)
 
         trading = config['trading']
-        self.kelly_fraction = trading['kelly_fraction']
-        self.min_risk = trading['min_risk']
-        self.max_risk = trading['max_risk']
 
-        logger.info(
-            f"Kelly Sizer initialized: fraction={self.kelly_fraction}, "
-            f"risk_range=[{self.min_risk:.1%}, {self.max_risk:.1%}]"
+        # DJ Mode parameters
+        self.base_risk = 0.05  # 5% base risk
+        self.reward_risk_ratio = 5  # 1:5 reward
+        self.wins_to_lock = 2  # Consecutive wins to lock profits
+
+        # State
+        self.state = LadderState(
+            balance=initial_capital,
+            base_balance=initial_capital,
+            ladder_level=0,
+            wins_in_streak=0
         )
 
-    def calculate_kelly(
-        self,
-        win_rate: float,
-        reward_risk_ratio: float
-    ) -> float:
+        logger.info(
+            f"DJ Mode initialized: risk={self.base_risk:.1%}, "
+            f"RR={self.reward_risk_ratio}:1, wins_to_lock={self.wins_to_lock}"
+        )
+
+    def get_risk(self) -> float:
+        """Calculate risk based on ladder level."""
+        return self.state.base_balance * self.base_risk * (2 ** self.state.ladder_level)
+
+    def calculate_position(self) -> PositionSize:
         """
-        Calculate Kelly fraction.
-
-        Formula:
-        f* = (bp - q) / b
-
-        Where:
-        - b = odds received (reward/risk ratio)
-        - p = probability of win
-        - q = probability of loss (1-p)
-
-        Args:
-            win_rate: Probability of winning (0 to 1)
-            reward_risk_ratio: Reward to risk ratio (b)
+        Calculate position size using DJ Mode ladder.
 
         Returns:
-            Kelly fraction (can be negative or > 1)
+            PositionSize with risk, reward, and ladder state
         """
-        if reward_risk_ratio <= 0:
-            return 0.0
-
-        p = win_rate
-        q = 1 - p
-        b = reward_risk_ratio
-
-        # Kelly formula
-        kelly = (b * p - q) / b
-
-        return float(kelly)
-
-    def calculate_position_size(
-        self,
-        win_rate: float,
-        reward_risk_ratio: float,
-        capital: float,
-        confidence: float = 1.0
-    ) -> PositionSize:
-        """
-        Calculate position size using Kelly Criterion.
-
-        Args:
-            win_rate: Historical win rate (0 to 1)
-            reward_risk_ratio: Average reward to risk ratio
-            capital: Total trading capital
-            confidence: Signal confidence (0 to 1), multiplies position
-
-        Returns:
-            PositionSize with all details
-        """
-        # Calculate raw Kelly
-        raw_kelly = self.calculate_kelly(win_rate, reward_risk_ratio)
-
-        # Apply fractional Kelly
-        fractional_kelly = raw_kelly * self.kelly_fraction
-
-        # Adjust for confidence
-        adjusted_kelly = fractional_kelly * confidence
-
-        # Clamp to risk bounds
-        clamped_kelly = np.clip(adjusted_kelly, self.min_risk, self.max_risk)
-
-        # Calculate dollar amounts
-        risk_amount = capital * clamped_kelly
-
-        # Position size = risk / (1 - win_rate) for symmetric
-        # But for binary outcomes on Polymarket:
-        # Position size is the bet amount directly
-
-        dollar_amount = capital * clamped_kelly
+        risk = self.get_risk()
+        reward = risk * self.reward_risk_ratio
 
         logger.info(
-            f"Position Sizing: win_rate={win_rate:.1%}, "
-            f"RR={reward_risk_ratio:.2f}, raw_kelly={raw_kelly:.2%}, "
-            f"fractional={fractional_kelly:.2%}, "
-            f"clamped={clamped_kelly:.2%}, amount=${dollar_amount:.2f}"
+            f"DJ Mode: balance=${self.state.balance:.2f}, "
+            f"base=${self.state.base_balance:.2f}, "
+            f"level={self.state.ladder_level}, "
+            f"risk=${risk:.2f}, reward=${reward:.2f}"
         )
 
         return PositionSize(
-            kelly_fraction=raw_kelly,
-            adjusted_fraction=clamped_kelly,
-            dollar_amount=dollar_amount,
-            risk_amount=risk_amount,
-            confidence=confidence
+            risk_amount=risk,
+            dollar_amount=risk,  # For binary bet, risk = position
+            reward_risk_ratio=self.reward_risk_ratio,
+            ladder_level=self.state.ladder_level,
+            base_balance=self.state.base_balance,
+            details={
+                'balance': self.state.balance,
+                'base_balance': self.state.base_balance,
+                'ladder_level': self.state.ladder_level,
+                'wins_in_streak': self.state.wins_in_streak,
+                'risk': risk,
+                'reward': reward
+            }
         )
 
-    def estimate_win_rate(
-        self,
-        recent_trades: list,
-        default: float = 0.55
-    ) -> float:
+    def record_win(self) -> dict:
         """
-        Estimate win rate from recent trades.
-
-        Args:
-            recent_trades: List of trade results (True=win, False=loss)
-            default: Default win rate if no trades
+        Record a winning trade.
 
         Returns:
-            Estimated win rate
+            Trade result details
         """
-        if not recent_trades:
-            logger.debug(f"No trades yet, using default win rate: {default:.1%}")
-            return default
+        risk = self.get_risk()
+        profit = risk * self.reward_risk_ratio
 
-        wins = sum(1 for t in recent_trades if t)
-        win_rate = wins / len(recent_trades)
+        self.state.balance += profit
+        self.state.ladder_level += 1
+        self.state.wins_in_streak += 1
 
-        # Apply Bayesian shrinkage toward default
-        n = len(recent_trades)
-        shrinkage = n / (n + 10)  # More trades = less shrinkage
-        adjusted_rate = (win_rate * shrinkage) + (default * (1 - shrinkage))
+        # Check for lock (2 consecutive wins)
+        locked = False
+        if self.state.wins_in_streak >= self.wins_to_lock:
+            self.state.base_balance = self.state.balance
+            self.state.ladder_level = 0
+            self.state.wins_in_streak = 0
+            locked = True
 
-        logger.debug(
-            f"Win rate: raw={win_rate:.1%}, "
-            f"adjusted={adjusted_rate:.1%} (n={n})"
+        logger.info(
+            f"WIN: +${profit:.2f}, balance=${self.state.balance:.2f}, "
+            f"locked={locked}, new_base=${self.state.base_balance:.2f}"
         )
 
-        return adjusted_rate
+        return {
+            'outcome': 'win',
+            'profit': profit,
+            'new_balance': self.state.balance,
+            'new_base_balance': self.state.base_balance,
+            'ladder_level': self.state.ladder_level,
+            'locked': locked
+        }
 
-    def estimate_reward_risk(
-        self,
-        recent_trades: list,
-        default: float = 1.5
-    ) -> float:
+    def record_loss(self) -> dict:
         """
-        Estimate reward-to-risk ratio from recent trades.
-
-        Args:
-            recent_trades: List of (win_amount, loss_amount) tuples
-            default: Default RR if no trades
+        Record a losing trade.
 
         Returns:
-            Estimated RR ratio
+            Trade result details
         """
-        if not recent_trades:
-            logger.debug(f"No trades yet, using default RR: {default:.2f}")
-            return default
+        risk = self.get_risk()
 
-        wins = [t[0] for t in recent_trades if t[0] > 0]
-        losses = [abs(t[1]) for t in recent_trades if t[1] < 0]
+        self.state.balance -= risk
+        self.state.ladder_level = 0
+        self.state.wins_in_streak = 0
 
-        if not wins or not losses:
-            return default
+        # base_balance stays the same (locked profits protected)
 
-        avg_win = sum(wins) / len(wins)
-        avg_loss = sum(losses) / len(losses)
+        logger.info(
+            f"LOSS: -${risk:.2f}, balance=${self.state.balance:.2f}, "
+            f"base_balance preserved=${self.state.base_balance:.2f}"
+        )
 
-        rr = avg_win / avg_loss if avg_loss > 0 else default
+        return {
+            'outcome': 'loss',
+            'loss': risk,
+            'new_balance': self.state.balance,
+            'base_balance': self.state.base_balance,
+            'ladder_level': self.state.ladder_level
+        }
 
-        logger.debug(f"Reward/Risk: {rr:.2f} (avg_win=${avg_win:.2f}, avg_loss=${avg_loss:.2f})")
+    def get_state(self) -> dict:
+        """Get current ladder state."""
+        return {
+            'balance': self.state.balance,
+            'base_balance': self.state.base_balance,
+            'ladder_level': self.state.ladder_level,
+            'wins_in_streak': self.state.wins_in_streak,
+            'risk': self.get_risk(),
+            'profit_locked': self.state.balance - self.state.base_balance
+        }
 
-        return rr
+    def reset(self, capital: float = None):
+        """Reset ladder state."""
+        if capital:
+            self.state.balance = capital
+            self.state.base_balance = capital
+        else:
+            self.state.balance = self.state.base_balance
 
-    def calculate_optimal_fraction(
-        self,
-        win_rate: float,
-        reward_risk_ratio: float
-    ) -> float:
-        """
-        Calculate optimal fraction using Edge/Risk approach.
+        self.state.ladder_level = 0
+        self.state.wins_in_streak = 0
 
-        This is a simpler approach when exact Kelly is risky.
+        logger.info(f"Ladder reset: balance=${self.state.balance:.2f}")
 
-        Args:
-            win_rate: Win probability
-            reward_risk_ratio: Average RR
 
-        Returns:
-            Optimal fraction to risk
-        """
-        # Expected value
-        expected_value = (win_rate * reward_risk_ratio) - (1 - win_rate)
-
-        if expected_value <= 0:
-            return 0.0
-
-        # Scale by edge size
-        edge_factor = min(expected_value * 5, 1.0)  # Cap at 1x
-
-        return float(edge_factor * self.kelly_fraction)
+# Backward compatibility alias
+KellySizer = DJModeSizer

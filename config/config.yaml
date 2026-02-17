@@ -27,12 +27,40 @@ polymarket:
   min_depth: 10000  # Minimum orderbook depth in USD
   max_spread: 0.015  # Maximum spread (1.5%)
 
+# Trading Engine Selection
+# Choose which engine to run:
+#   1 - Liquidity Fade (Standard) - 5% risk, 1:5 RR, survival mode
+#   2 - Degen Liquidity Fade - 100% capital, explosive
+#   3 - DJ Mode (Polymarket) - Bayesian edge + ladder
+#   4 - DJ Mode Income - Fractional Kelly, monthly skimming
+engine: 3
+
 # Trading Settings
 trading:
+  # Engine 1: Liquidity Fade (Standard)
+  liquidity_fade:
+    risk_per_trade: 0.05  # 5% risk
+    reward_risk_ratio: 5   # 1:5 reward
+
+  # Engine 2: Degen
+  degen:
+    risk_per_trade: 1.0  # 100% - one loss = wipeout
+
+  # Engine 3 & 4: DJ Mode
+  dj_mode:
+    base_risk: 0.05       # 5% base risk
+    reward_risk_ratio: 5   # 1:5 reward
+    wins_to_lock: 2       # Consecutive wins to lock profits
+
+  # Engine 4: Income Edition
+  income:
+    kelly_fraction: 0.25  # Fractional Kelly
+    max_drawdown: 0.20    # 20% max drawdown
+
   # Bayesian engine
   min_edge: 0.08  # Minimum edge threshold (8%)
 
-  # Kelly sizing
+  # Kelly sizing (for Engine 1)
   kelly_fraction: 0.25  # Fractional Kelly multiplier
   min_risk: 0.01  # Minimum risk per trade (1%)
   max_risk: 0.05  # Maximum risk per trade (5%)
