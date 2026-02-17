@@ -83,3 +83,13 @@ logging:
 execution:
   simulate: false  # Set to true for paper trading
   order_timeout: 30  # seconds
+
+# Telegram Notifications
+telegram:
+  enabled: true
+  alerts:
+    trades: true      # Trade execution alerts
+    signals: true     # Signal detection alerts
+    errors: true     # Error alerts
+    health: true     # Periodic health checks
+    startup: true    # Startup/shutdown alerts

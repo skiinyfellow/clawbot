@@ -16,6 +16,7 @@ import yaml
 from src.utils.logger import setup_logger
 from src.utils.indicators import Signal
 from src.utils.validators import DataIntegrityError
+from src.utils.telegram import TelegramNotifier
 from src.module_1_collector import MetaAPICollector
 from src.module_2_fade import LiquidityFadeEngine
 from src.module_3_bayesian import BayesianPriceEngine
@@ -58,6 +59,9 @@ class CLAWBOT:
         self.kelly_sizer = KellySizer(config_path)
         self.monte_carlo = MonteCarloEngine(config_path)
         self.execution = ExecutionHandler(config_path, self.polymarket)
+
+        # Telegram notifications
+        self.telegram = TelegramNotifier()
 
         # Trading state
         self.capital = float(os.getenv('INITIAL_CAPITAL', '10000'))
@@ -141,6 +145,9 @@ class CLAWBOT:
         # Turn on by default
         self.turn_on()
 
+        # Send startup notification
+        self.telegram.alert_startup()
+
         while self.running:
             # Check on/off switch
             if not self.is_on():
@@ -162,10 +169,12 @@ class CLAWBOT:
                 self.consecutive_errors += 1
                 logger.error(f"DATA INTEGRITY ERROR: {e}")
                 logger.warning("Skipping cycle due to data error")
+                self.telegram.alert_error(str(e), "Data Integrity")
 
             except Exception as e:
                 self.consecutive_errors += 1
                 logger.error(f"Error in trading cycle: {e}")
+                self.telegram.alert_error(str(e), "Trading Cycle")
 
                 # Auto-restart if too many errors
                 if self.consecutive_errors >= self.max_consecutive_errors:
@@ -178,6 +187,13 @@ class CLAWBOT:
             self.cycle_count += 1
             self.last_cycle_time = time.time()
             self._update_health("running")
+
+            # Send periodic health update (every 10 cycles)
+            if self.cycle_count % 10 == 0:
+                self.telegram.alert_health("running", self.cycle_count)
+
+            # Process Telegram queue
+            self.telegram.process_queue()
 
             # Sleep between cycles (1 minute)
             time.sleep(60)
@@ -214,6 +230,8 @@ class CLAWBOT:
         logger.info("CLAWBOT shutdown complete")
         summary = self.execution.get_trade_summary()
         logger.info(f"Final Summary: {summary}")
+        self.telegram.alert_shutdown()
+        self.telegram.process_queue()
 
     def _signal_handler(self, signum, frame):
         """Handle shutdown signals."""
@@ -351,6 +369,13 @@ class CLAWBOT:
 
                 if result.success:
                     logger.info(f"  TRADE EXECUTED: {best_signal.signal.value}")
+                    self.telegram.alert_trade(
+                        direction=best_signal.signal.value,
+                        symbol=best_symbol,
+                        amount=position_size.dollar_amount,
+                        entry=polymarket_implied,
+                        reason=best_signal.details.get('trigger_reason', 'Liquidity Grab + FVG')
+                    )
             else:
                 logger.info(f"  SKIPPED: {reasons}")
         else:
