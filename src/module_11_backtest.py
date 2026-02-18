@@ -19,6 +19,15 @@ import os
 
 from src.utils.logger import setup_logger
 
+# Import real strategy engines
+try:
+    from src.module_9_suspension import SuspensionBlockEngine, detect_suspension_blocks, update_blocks
+    from src.module_10_hourly_fvg import HourlyFVGEngine
+    STRATEGIES_AVAILABLE = True
+except ImportError:
+    STRATEGIES_AVAILABLE = False
+    print("Warning: Strategy modules not available")
+
 logger = setup_logger("CLAWBOT.Backtest")
 
 
@@ -418,6 +427,58 @@ def run_all_strategies(
         'Win Rate': result['win_rate'],
         'Trades': result['num_trades']
     })
+
+    # Strategy 4: Suspension Blocks (real strategy)
+    if STRATEGIES_AVAILABLE:
+        print("=== Testing Suspension Blocks ===")
+        try:
+            sb_engine = SuspensionBlockEngine()
+            blocks = detect_suspension_blocks(prices)
+            updated_blocks = update_blocks(blocks, prices)
+            signals = pd.Series(0, index=prices.index)
+            for block in updated_blocks:
+                if block.get('signal', 0) != 0 and block.get('entry_bar') is not None:
+                    bar_idx = block['entry_bar']
+                    if bar_idx < len(signals):
+                        signals.iloc[bar_idx] = block['signal']
+            result = backtester.run_strategy(prices, signals, win_rate=win_rate)
+            results.append({
+                'Strategy': 'Suspension Blocks',
+                'Return': result['total_return'],
+                'Sharpe': result['sharpe_ratio'],
+                'Sortino': result['sortino_ratio'],
+                'Max DD': result['max_drawdown'],
+                'Win Rate': result['win_rate'],
+                'Trades': result['num_trades']
+            })
+        except Exception as e:
+            print(f"Suspension Blocks error: {e}")
+
+    # Strategy 5: Hourly First FVG (real strategy)
+    if STRATEGIES_AVAILABLE:
+        print("=== Testing Hourly First FVG ===")
+        try:
+            hfvg_engine = HourlyFVGEngine()
+            signals = pd.Series(0, index=prices.index)
+            # Process in chunks to simulate hourly
+            for hour in range(24):
+                hour_data = prices.iloc[hour*60:(hour+1)*60]  # Approximate hourly chunks
+                if len(hour_data) > 0:
+                    analysis = hfvg_engine.analyze(hour_data, symbol='TEST')
+                    if analysis.get('signal') is not None and analysis['signal'] != 0:
+                        signals.iloc[hour*60] = 1 if analysis['signal'] == 'bullish' else -1
+            result = backtester.run_strategy(prices, signals, win_rate=win_rate)
+            results.append({
+                'Strategy': 'Hourly First FVG',
+                'Return': result['total_return'],
+                'Sharpe': result['sharpe_ratio'],
+                'Sortino': result['sortino_ratio'],
+                'Max DD': result['max_drawdown'],
+                'Win Rate': result['win_rate'],
+                'Trades': result['num_trades']
+            })
+        except Exception as e:
+            print(f"Hourly First FVG error: {e}")
 
     # Summary
     df = pd.DataFrame(results)
