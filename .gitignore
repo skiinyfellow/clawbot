@@ -25,6 +25,10 @@ clawbot.log
 .env
 .env.local
 
+# Config with secrets
+config/config.yaml
+config/credentials.yaml
+
 # OS
 .DS_Store
 Thumbs.db
