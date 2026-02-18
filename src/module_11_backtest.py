@@ -336,34 +336,108 @@ def generate_signals(prices: pd.DataFrame, method: str = 'random', prob: float =
                 if fvg_bearish:
                     signals.iloc[i] = -1
 
+    elif method == 'liquidity':
+        # Liquidity grab detection - price testing highs/lows
+        for i in range(10, len(prices)):
+            # Check for liquidity grab at highs (potential reversal)
+            recent_high = prices['high'].iloc[i-10:i].max()
+            current_high = prices['high'].iloc[i]
+            if current_high > recent_high * 0.999:  # Near high
+                signals.iloc[i] = -1  # Short (expecting fill)
+            # Check for liquidity grab at lows
+            recent_low = prices['low'].iloc[i-10:i].min()
+            current_low = prices['low'].iloc[i]
+            if current_low < recent_low * 1.001:  # Near low
+                signals.iloc[i] = 1  # Long (expecting fill)
+
     return signals
+
+
+def run_all_strategies(
+    prices: pd.DataFrame = None,
+    days: int = 90,
+    win_rate: float = 0.60
+) -> pd.DataFrame:
+    """
+    Run backtest on all available strategies.
+
+    Args:
+        prices: Optional price data, or generate sample if None
+        days: Days of sample data to generate
+        win_rate: Expected win rate for Kelly calculation
+
+    Returns:
+        DataFrame comparing all strategies
+    """
+    if prices is None:
+        print("Generating sample data...")
+        prices = generate_sample_data(days)
+
+    backtester = DJModeBacktester(initial_capital=10000)
+
+    results = []
+
+    # Strategy 1: Random (baseline)
+    print("\n=== Testing Random Signals ===")
+    signals = generate_signals(prices, method='random', prob=0.1)
+    result = backtester.run_strategy(prices, signals, win_rate=win_rate)
+    results.append({
+        'Strategy': 'Random (baseline)',
+        'Return': result['total_return'],
+        'Sharpe': result['sharpe_ratio'],
+        'Sortino': result['sortino_ratio'],
+        'Max DD': result['max_drawdown'],
+        'Win Rate': result['win_rate'],
+        'Trades': result['num_trades']
+    })
+
+    # Strategy 2: FVG (Bullish/Bearish)
+    print("=== Testing FVG Signals ===")
+    signals = generate_signals(prices, method='fvg')
+    result = backtester.run_strategy(prices, signals, win_rate=win_rate)
+    results.append({
+        'Strategy': 'FVG (Bull/Bear)',
+        'Return': result['total_return'],
+        'Sharpe': result['sharpe_ratio'],
+        'Sortino': result['sortino_ratio'],
+        'Max DD': result['max_drawdown'],
+        'Win Rate': result['win_rate'],
+        'Trades': result['num_trades']
+    })
+
+    # Strategy 3: Liquidity Grab
+    print("=== Testing Liquidity Grab Signals ===")
+    signals = generate_signals(prices, method='liquidity', prob=0.05)
+    result = backtester.run_strategy(prices, signals, win_rate=win_rate)
+    results.append({
+        'Strategy': 'Liquidity Grab',
+        'Return': result['total_return'],
+        'Sharpe': result['sharpe_ratio'],
+        'Sortino': result['sortino_ratio'],
+        'Max DD': result['max_drawdown'],
+        'Win Rate': result['win_rate'],
+        'Trades': result['num_trades']
+    })
+
+    # Summary
+    df = pd.DataFrame(results)
+    print("\n" + "="*60)
+    print("STRATEGY COMPARISON")
+    print("="*60)
+    print(df.to_string(index=False))
+
+    # Find best
+    best_idx = df['Sharpe'].idxmax()
+    best = df.loc[best_idx]
+    print(f"\nBest Strategy: {best['Strategy']}")
+    print(f"  Return: {best['Return']:.2%}")
+    print(f"  Sharpe: {best['Sharpe']:.2f}")
+    print(f"  Max DD: {best['Max DD']:.2%}")
+
+    return df
 
 
 # Example usage
 if __name__ == "__main__":
-    print("Generating sample data...")
-    prices = generate_sample_data(90)
-
-    print("Generating signals...")
-    signals = generate_signals(prices, method='random', prob=0.1)
-
-    print("Running backtest...")
-    backtester = DJModeBacktester(initial_capital=10000)
-
-    result = backtester.run_strategy(prices, signals, win_rate=0.60)
-
-    print(f"\n=== Backtest Results ===")
-    print(f"Total Return: {result['total_return']:.2%}")
-    print(f"Sharpe Ratio: {result['sharpe_ratio']:.2f}")
-    print(f"Sortino Ratio: {result['sortino_ratio']:.2f}")
-    print(f"Max Drawdown: {result['max_drawdown']:.2%}")
-    print(f"Win Rate: {result['win_rate']:.2%}")
-    print(f"Number of Trades: {result['num_trades']}")
-    print(f"Kelly Used: {result['kelly_used']:.1%}")
-
-    print("\n=== Optimizing Parameters ===")
-    opt_results = backtester.optimize_parameters(prices, signals)
-
-    if len(opt_results) > 0:
-        print("\nTop 5 by Sharpe:")
-        print(opt_results.nlargest(5, 'sharpe')[['win_rate', 'rr', 'total_return', 'sharpe', 'max_dd']])
+    # Run all strategies comparison
+    run_all_strategies(days=90, win_rate=0.60)
