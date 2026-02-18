@@ -33,6 +33,7 @@ polymarket:
 #   2 - Degen Liquidity Fade - 100% capital, explosive
 #   3 - DJ Mode (Polymarket) - Bayesian edge + ladder
 #   4 - DJ Mode Income - Fractional Kelly, monthly skimming
+#   5 - Suspension Blocks (MT5) - 3-candle patterns with gaps + imbalances
 engine: 3
 
 # Trading Settings
@@ -93,3 +94,9 @@ telegram:
     errors: true     # Error alerts
     health: true     # Periodic health checks
     startup: true    # Startup/shutdown alerts
+
+# Suspension Block Strategy (Engine 5)
+suspension_blocks:
+  inversion_window: 10    # Bars to check for block inversion
+  mitigation_threshold: 0.01  # Fill % to consider mitigated
+  min_rr_ratio: 1.5       # Minimum risk:reward ratio

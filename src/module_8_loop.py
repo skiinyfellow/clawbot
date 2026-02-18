@@ -24,6 +24,7 @@ from src.module_4_polymarket import PolymarketBridge
 from src.module_5_sizing import KellySizer
 from src.module_6_montecarlo import MonteCarloEngine
 from src.module_7_execution import ExecutionHandler
+from src.module_9_suspension import SuspensionBlockEngine
 
 logger = setup_logger("CLAWBOT.M8Loop")
 
@@ -59,6 +60,9 @@ class CLAWBOT:
         self.kelly_sizer = KellySizer(config_path)
         self.monte_carlo = MonteCarloEngine(config_path)
         self.execution = ExecutionHandler(config_path, self.polymarket)
+
+        # Suspension Block engine (Engine 5)
+        self.suspension_engine = SuspensionBlockEngine(config_path)
 
         # Telegram notifications
         self.telegram = TelegramNotifier()
@@ -238,12 +242,78 @@ class CLAWBOT:
         logger.info(f"Received signal {signum}")
         self.stop()
 
+    def _run_suspension_cycle(self):
+        """
+        Run Suspension Block strategy cycle (Engine 5).
+
+        Uses 3-candle patterns with wick gaps + volume imbalances.
+        """
+        logger.info("[SUSPENSION] Running Suspension Block cycle...")
+
+        # Pull data
+        data = self.collector.get_all_data()
+
+        # Analyze each symbol
+        all_signals = {}
+        for symbol in self.collector.symbols:
+            if symbol in data and 'M15' in data[symbol]:
+                result = self.suspension_engine.analyze(
+                    data[symbol]['M15'],
+                    symbol
+                )
+                all_signals[symbol] = result
+                logger.info(f"  {symbol}: {result['signal'].value} (conf: {result['confidence']:.1%})")
+
+        # Find best signal
+        best_signal = None
+        best_symbol = None
+        for symbol, signal_data in all_signals.items():
+            if signal_data['signal'] != Signal.NO_TRADE:
+                if best_signal is None or signal_data['confidence'] > best_signal['confidence']:
+                    best_signal = signal_data
+                    best_symbol = symbol
+
+        if best_signal and best_signal['confidence'] > 0:
+            details = best_signal['details']
+            logger.info(f"  TRADE: {best_signal['signal'].value} {best_symbol}")
+            logger.info(f"    Entry: {details.get('entry_price')}, Stop: {details.get('stop')}")
+            logger.info(f"    Target: {details.get('eq_target')}, R:R: {details.get('rr_ratio')}")
+
+            # Calculate position size
+            position_size = self.kelly_sizer.calculate_position_size(
+                win_rate=self.win_rate,
+                reward_risk_ratio=details.get('rr_ratio', 2.0),
+                capital=self.capital,
+                confidence=best_signal['confidence']
+            )
+
+            # Execute (would go to MT5 in real mode)
+            logger.info(f"  EXECUTED: ${position_size.dollar_amount:.2f}")
+            self.telegram.alert_trade(
+                direction=best_signal['signal'].value,
+                symbol=best_symbol,
+                amount=position_size.dollar_amount,
+                entry=details.get('entry_price', 0),
+                reason=f"Suspension Block {details.get('direction')}"
+            )
+        else:
+            logger.info("  No valid suspension block signals")
+
+        logger.info("[SUSPENSION] Cycle complete")
+
     def _trading_cycle(self):
         """Execute one trading cycle."""
         cycle_start = datetime.now()
         logger.info(f"\n{'='*50}")
         logger.info(f"CYCLE START: {cycle_start.strftime('%Y-%m-%d %H:%M:%S')}")
         logger.info(f"{'='*50}")
+
+        # Check which engine is selected
+        engine = self.config.get('engine', 3)
+
+        # Engine 5: Suspension Block Strategy (MT5 only)
+        if engine == 5:
+            return self._run_suspension_cycle()
 
         # Step 1: Pull MetaAPI data
         logger.info("[1/8] Pulling MetaAPI data...")
