@@ -34,6 +34,7 @@ polymarket:
 #   3 - DJ Mode (Polymarket) - Bayesian edge + ladder
 #   4 - DJ Mode Income - Fractional Kelly, monthly skimming
 #   5 - Suspension Blocks (MT5) - 3-candle patterns with gaps + imbalances
+#   6 - Hourly First FVG (MT5) - First FVG each hour with stats
 engine: 3
 
 # Trading Settings
@@ -100,3 +101,9 @@ suspension_blocks:
   inversion_window: 10    # Bars to check for block inversion
   mitigation_threshold: 0.01  # Fill % to consider mitigated
   min_rr_ratio: 1.5       # Minimum risk:reward ratio
+
+# Hourly First FVG Strategy (Engine 6)
+hourly_fvg:
+  ltf_resolution: "5"      # Lower timeframe for FVG detection (1,3,5,15)
+  min_continuation: 65.0   # Minimum continuation % to take trade
+  min_hourly_bias: 50.0    # Minimum bullish bias % for long trades
