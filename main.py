@@ -24,17 +24,23 @@ from src.utils.logger import setup_logger
 logger = setup_logger("CLAWBOT.main")
 
 ENGINE_NAMES = {
-    1: "Liquidity Fade (Standard)",
-    2: "Degen Liquidity Fade",
-    3: "DJ Mode (Polymarket)",
-    4: "DJ Mode Income"
+    1: "Liquidity Fade",
+    2: "DJ Mode",
+    3: "Suspension Blocks",
+    4: "Hourly First FVG"
 }
 
 ENGINE_DESCRIPTIONS = {
-    1: "5% risk, 1:5 RR, survival mode",
-    2: "100% capital, explosive, one loss = wipeout",
-    3: "Bayesian edge + ladder martingale",
-    4: "Fractional Kelly, monthly skimming"
+    1: "5% risk, 1:5 RR, Polymarket & MT5",
+    2: "Kelly sizing, Double after win, Vault 25%",
+    3: "3-candle patterns with gaps + imbalances",
+    4: "First FVG each hour with stats"
+}
+
+MARKET_NAMES = {
+    "polymarket": "Polymarket (Probability)",
+    "mt5": "MT5 (Forex/Crypto)",
+    "both": "Both Markets"
 }
 
 
@@ -69,14 +75,16 @@ def cmd_status():
 
 def cmd_engines():
     """List available engines."""
-    print("\n🐸 CLAWBOT ENGINES:")
+    print("\n CLAWBOT ENGINES:")
     print("=" * 50)
     for num, name in ENGINE_NAMES.items():
         desc = ENGINE_DESCRIPTIONS[num]
         print(f"  {num} - {name}")
         print(f"     {desc}")
         print()
+    print("MARKETS: All engines support Polymarket & MT5")
     print("Change engine in config/config.yaml")
+    print("Change market: --market polymarket|mt5|both")
 
 
 def main():
@@ -124,6 +132,13 @@ Examples:
         help='Trading engine (1-4)'
     )
     parser.add_argument(
+        '--market',
+        type=str,
+        choices=['polymarket', 'mt5', 'both'],
+        default='both',
+        help='Market to trade on (polymarket, mt5, or both)'
+    )
+    parser.add_argument(
         '--log-level',
         default='INFO',
         choices=['DEBUG', 'INFO', 'WARNING', 'ERROR'],
@@ -169,8 +184,11 @@ Examples:
     # Show engine info
     engine = config.get('engine', 3)
     engine_name = ENGINE_NAMES.get(engine, "Unknown")
+    market = args.market
+    market_name = MARKET_NAMES.get(market, market)
     print("=" * 50)
-    print(f"🐸 CLAWBOT - {engine_name}")
+    print(f"CLAWBOT - {engine_name}")
+    print(f"Market: {market_name}")
     print("=" * 50)
 
     # Create and start CLAWBOT
@@ -178,6 +196,7 @@ Examples:
     logger.info(f"Config: {args.config}")
     logger.info(f"Capital: ${args.capital:.2f}")
     logger.info(f"Engine: {engine} ({engine_name})")
+    logger.info(f"Market: {market_name}")
 
     bot = CLAWBOT(config_path=args.config)
 
@@ -188,7 +207,7 @@ Examples:
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
 
-    print("\n🐸 CONTROL:")
+    print("\nCONTROL:")
     print("  python main.py on      - Turn on")
     print("  python main.py off    - Turn off")
     print("  python main.py status - Show status")

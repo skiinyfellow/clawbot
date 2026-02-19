@@ -29,13 +29,48 @@ polymarket:
 
 # Trading Engine Selection
 # Choose which engine to run:
-#   1 - Liquidity Fade (Standard) - 5% risk, 1:5 RR, survival mode
-#   2 - Degen Liquidity Fade - 100% capital, explosive
-#   3 - DJ Mode (Polymarket) - Bayesian edge + ladder
-#   4 - DJ Mode Income - Fractional Kelly, monthly skimming
-#   5 - Suspension Blocks (MT5) - 3-candle patterns with gaps + imbalances
-#   6 - Hourly First FVG (MT5) - First FVG each hour with stats
-engine: 3
+#   1 - Liquidity Fade - Risk-based, fixed RR
+#   2 - DJ Mode - Kelly sizing, Double after win, Vault 25%
+#   3 - Suspension Blocks - 3-candle patterns with gaps + imbalances
+#   4 - Hourly First FVG - First FVG each hour with stats
+engine: 2
+
+# Market Selection (per engine)
+# Options: polymarket, mt5, both
+# All engines can trade on any market
+markets:
+  enabled: both  # Run on: polymarket, mt5, or both
+  primary: mt5   # Primary data source for signals
+
+# Market Configuration - All engines support both markets
+# Each market can be enabled/disabled independently
+
+# Polymarket Trading (probability markets)
+polymarket_trading:
+  enabled: true
+  min_depth: 10000    # Minimum orderbook depth in USD
+  max_spread: 0.015   # Maximum spread (1.5%)
+  max_position_size: 1000  # Max $ per trade
+  Kelly:
+    fraction: 0.25    # Fractional Kelly (25%)
+    min_risk: 0.01    # 1% min
+    max_risk: 0.05    # 5% max
+  vault:
+    percentage: 0.25  # 25% to vault after win
+
+# MT5 Trading (forex/crypto via MetaAPI)
+mt5_trading:
+  enabled: true
+  symbols:
+    - NAS100
+    - BTCUSD
+    - XAUUSD
+  Kelly:
+    fraction: 0.25    # Fractional Kelly (25%)
+    min_risk: 0.01    # 1% min
+    max_risk: 0.05    # 5% max
+  vault:
+    percentage: 0.25  # 25% to vault after win
 
 # Trading Settings
 trading:
