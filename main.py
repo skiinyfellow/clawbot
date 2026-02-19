@@ -27,14 +27,16 @@ ENGINE_NAMES = {
     1: "Liquidity Fade",
     2: "DJ Mode",
     3: "Suspension Blocks",
-    4: "Hourly First FVG"
+    4: "Hourly First FVG",
+    5: "LFG"
 }
 
 ENGINE_DESCRIPTIONS = {
     1: "5% risk, 1:5 RR, Polymarket & MT5",
     2: "Kelly sizing, Double after win, Vault 25%",
     3: "3-candle patterns with gaps + imbalances",
-    4: "First FVG each hour with stats"
+    4: "First FVG each hour with stats",
+    5: "Liquidity + FVG + HTF for 5-min Polymarket"
 }
 
 MARKET_NAMES = {
@@ -128,8 +130,8 @@ Examples:
     parser.add_argument(
         '--engine',
         type=int,
-        choices=[1, 2, 3, 4],
-        help='Trading engine (1-4)'
+        choices=[1, 2, 3, 4, 5],
+        help='Trading engine (1-5)'
     )
     parser.add_argument(
         '--market',
