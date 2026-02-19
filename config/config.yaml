@@ -149,9 +149,13 @@ hourly_fvg:
 # Can be enabled/disabled independently
 lfg:
   enabled: true
-  # PolymMarkets to trade (uses LMSR for pricing)
+  # Trade on BOTH Polymarket and MT5
+  markets:
+    polymarket: true
+    mt5: true
+
+  # Polymarket settings (LMSR)
   polymarket:
-    enabled: true
     markets:
       - nas100
       - btc
@@ -161,15 +165,13 @@ lfg:
       - "5m"
       - "15m"
       - "1h"
-    # LMSR (Logarithmic Market Scoring Rule) settings
     lmsr:
-      liquidity_parameter: 1000  # Market maker liquidity
-      min_depth: 500           # Min orderbook depth
-      max_spread: 0.03         # Max spread (3%)
+      liquidity_parameter: 1000
+      min_depth: 500
+      max_spread: 0.03
 
   # MT5 settings
   mt5:
-    enabled: true
     symbols:
       - NAS100
       - BTCUSD
@@ -178,7 +180,7 @@ lfg:
       - "5m"
       - "15m"
 
-  # Structural settings (same for both markets)
+  # Structural settings
   lookback_bars: 50
   tolerance: 0.001
   max_pool_distance: 0.02
@@ -189,7 +191,6 @@ lfg:
   htf_timeframe: "15m"
   min_confidence: 25
 
-  # Position sizing
+  # Position sizing (NO VAULT)
   use_kelly: true
   kelly_fraction: 0.25
-  vault_percentage: 0.25

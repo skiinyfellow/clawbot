@@ -25,7 +25,7 @@ Autonomous trading bot that trades across Polymarket (probability markets) and M
 | 2 | DJ Mode | Kelly sizing, double after win, 25% vault |
 | 3 | Suspension Blocks | 3-candle patterns with gaps + imbalances |
 | 4 | Hourly First FVG | First FVG each hour with continuation stats |
-| 5 | LFG | Liquidity + FVG + HTF for Polymarket (5m/15m/1h) + LMSR |
+| 5 | LFG | Liquidity + FVG + HTF for Polymarket + MT5 (5m/15m/1h) |
 
 All engines support **Polymarket**, **MT5**, or **both** markets.
 
