@@ -31,6 +31,38 @@ All engines support **Polymarket**, **MT5**, or **both** markets.
 
 ## Quick Start
 
+## Combined Setup Example (Engines 5 + 2 + 4)
+
+Running **Engines 5, 2, and 4** together on **both** Polymarket and MT5:
+
+| Engine | Role | Trigger | Sizing |
+|--------|------|---------|--------|
+| 5: LFG | Signal Gen | Liquidity + Compression + FVG + HTF + Displacement | Kelly via DJ |
+| 2: DJ Mode | Execution | Any valid signal | Kelly + Vault |
+| 4: Hourly FVG | Signal Gen | First FVG on 5m @ hour open | Kelly via DJ |
+
+### Execution Flow
+
+| Time | Event | Engine | Action |
+|------|-------|--------|--------|
+| 09:00 | Hour open | 4 | Look for first FVG on 5m |
+| 09:15 | LFG detects compression | 5 | Confidence 45% → signal |
+| 09:15 | DJ Mode receives | 2 | Kelly 3.2% calculated |
+| 09:15 | Execute | 2 | Long @ 1.2450, SL 1.2425, TP 1.2525 |
+| 09:32 | TP hit | 2 | +2R, 25% to vault |
+| 09:45 | LFG signal | 5 | Confidence 60% → signal |
+| 09:45 | DJ Mode | 2 | Double → 6.4% position |
+| 10:00 | Hour open | 4 | First FVG forms, 70% cont → signal |
+| 10:00 | DJ Mode | 2 | Execute with 5% Kelly |
+
+### Summary
+- **LFG** generates structural signals based on liquidity, compression, FVG stacking, HTF bias
+- **DJ Mode** handles execution with Kelly sizing, 1:2 RR, double after win, vault protection
+- **Hourly FVG** provides additional signals at each hour open
+- All three run in parallel on both Polymarket and MT5
+
+
+
 ```bash
 # Clone and install
 git clone https://github.com/skiinyfellow/blackjackclawbottrader.git
