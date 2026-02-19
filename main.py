@@ -19,6 +19,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from src.module_8_loop import CLAWBOT, ON_SWITCH_FILE, OFF_SWITCH_FILE, HEALTH_FILE
+from src.module_14_nlp import NLPCommandParser
 from src.utils.logger import setup_logger
 
 logger = setup_logger("CLAWBOT.main")
@@ -134,11 +135,21 @@ Examples:
         help='Trading engine (1-5)'
     )
     parser.add_argument(
+        '--days',
+        type=int,
+        help='Number of days for backtest'
+    )
+    parser.add_argument(
         '--market',
         type=str,
         choices=['polymarket', 'mt5', 'both'],
         default='both',
         help='Market to trade on (polymarket, mt5, or both)'
+    )
+    parser.add_argument(
+        '--command', '-c',
+        type=str,
+        help='Natural language command (e.g., "backtest engine 1 on polymarket")'
     )
     parser.add_argument(
         '--log-level',
@@ -148,6 +159,22 @@ Examples:
     )
 
     args = parser.parse_args()
+
+    # Handle NLP command
+    if args.command:
+        nlp = NLPCommandParser()
+        parsed = nlp.parse(args.command)
+        print(f"\nParsed: {nlp.explain(parsed)}")
+        
+        # Override args with parsed values
+        if parsed.action == 'simulate':
+            args.simulate = True
+        if parsed.engines:
+            args.engine = parsed.engines[0]
+        if parsed.market:
+            args.market = parsed.market
+        if hasattr(parsed, 'days') and parsed.days:
+            args.days = parsed.days
 
     # Handle control commands
     if args.command == 'on':
