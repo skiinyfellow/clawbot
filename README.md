@@ -21,10 +21,10 @@ Autonomous trading bot that trades across Polymarket (probability markets) and M
 
 | # | Engine | Description |
 |---|--------|-------------|
-| 1 | Liquidity Fade | 5% risk, 1:5 reward ratio |
-| 2 | DJ Mode | Kelly sizing, double after win, 25% vault |
+| 1 | Liquidity Fade | 5% risk, 1:2 reward ratio |
+| 2 | DJ Mode | Kelly sizing, double after win, 25% vault, 1:2 RR |
 | 3 | Suspension Blocks | 3-candle patterns with gaps + imbalances |
-| 4 | Hourly First FVG | First FVG each hour with continuation stats |
+| 4 | Hourly First FVG | First FVG on 5m at each hour open |
 | 5 | LFG | Liquidity + FVG + HTF for Polymarket + MT5 (5m/15m/1h) |
 
 All engines support **Polymarket**, **MT5**, or **both** markets.
