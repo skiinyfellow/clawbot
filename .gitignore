@@ -1,0 +1,7 @@
+.git/
+*.log
+*.json
+!clawbot_paper_trades.json
+__pycache__/
+*.pyc
+.env
