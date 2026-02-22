@@ -134,7 +134,7 @@ Status: {'PAUSED' if PAUSED else 'ACTIVE'}'''
             send_telegram("Usage: /remove BTC")
 
 def check_commands():
-    global PAUSED, PAUSE_UNTIL
+    global PAUSED, PAUSE_UNTIL, RISK_PCT, RR_MULTIPLIER
     if PAUSE_UNTIL and time.time() > PAUSE_UNTIL:
         PAUSED = False
         PAUSE_UNTIL = None
@@ -145,12 +145,44 @@ def check_commands():
         resp = requests.get(url, timeout=5).json()
         if resp.get('ok'):
             for u in resp.get('result', []):
+                # Handle text commands
                 msg = u.get('message', {}).get('text', '')
                 if msg.startswith('/'):
                     handle_command(msg)
-                    # Acknowledge
-                    upd_id = u.get('update_id')
-                    requests.get(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/getUpdates?offset={upd_id+1}", timeout=5)
+
+                # Handle callback buttons
+                cb = u.get('callback_query', {})
+                if cb:
+                    data = cb.get('data', '')
+                    if data == 'summary':
+                        handle_command('/summary')
+                    elif data == 'pause':
+                        PAUSED = True
+                        PAUSE_UNTIL = time.time() + 3600
+                        send_telegram("⏸️ Paused 1hr")
+                    elif data == 'resume':
+                        PAUSED = False
+                        PAUSE_UNTIL = None
+                        send_telegram("▶️ Resumed")
+                    elif data == 'positions':
+                        handle_command('/positions')
+                    elif data == 'risk_up':
+                        RISK_PCT = min(0.25, RISK_PCT + 0.01)
+                        send_telegram(f"📈 Risk: {RISK_PCT*100}%")
+                    elif data == 'risk_down':
+                        RISK_PCT = max(0.01, RISK_PCT - 0.01)
+                        send_telegram(f"📉 Risk: {RISK_PCT*100}%")
+                    elif data == 'rr_up':
+                        RR_MULTIPLIER = min(10, RR_MULTIPLIER + 1)
+                        send_telegram(f"🔄 RR: 1:{RR_MULTIPLIER}")
+
+                    # Answer callback to remove loading state
+                    cb_id = cb.get('id')
+                    requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/answerCallbackQuery", json={"callback_query_id": cb_id})
+
+                # Acknowledge update
+                upd_id = u.get('update_id')
+                requests.get(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/getUpdates?offset={upd_id+1}", timeout=5)
     except:
         pass
 
