@@ -29,6 +29,9 @@ TELEGRAM_TOKEN = '8422964344:AAHswTUoFZ4ugI4lpvUwHG5qeMa0LLY95L4'
 TELEGRAM_CHAT_ID = '5284661901'
 DATA_FILE = '/home/node/a0/workspace/c2a978d1-e9c7-41cb-931a-3360100007ca-workspace/tmp/clawbot_paper_trades.json'
 
+PAUSED = False
+PAUSE_UNTIL = None
+
 # Initialize exchanges
 kucoin = ccxt.kucoin({'enableRateLimit': True})
 gate = ccxt.gate({'enableRateLimit': True})
@@ -42,6 +45,114 @@ def send_telegram(msg):
 
 def log(msg):
     print(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}", flush=True)
+
+# === COMMAND HANDLERS ===
+def handle_command(text):
+    global SYMBOLS, RISK_PCT, RR_MULTIPLIER, PAUSED, PAUSE_UNTIL
+    data = load_trades()
+    parts = text.strip().split()
+    cmd = parts[0].lower() if parts else ''
+
+    if cmd == '/summary':
+        open_pos = [t for t in data['trades'] if t.get('status') == 'OPEN']
+        wins = len([t for t in data['trades'] if t.get('status') == 'TAKE_PROFIT'])
+        losses = len([t for t in data['trades'] if t.get('status') == 'STOPPED'])
+        msg = f'''📊 SUMMARY
+
+Capital: ${data.get('capital', 100):.2f}
+Risk: {RISK_PCT*100}% | RR: 1:{RR_MULTIPLIER}
+Symbols: {', '.join(SYMBOLS)}
+
+Trades: {len(data['trades'])} | Wins: {wins} | Losses: {losses}
+Open Positions: {len(open_pos)}
+Status: {'PAUSED' if PAUSED else 'ACTIVE'}'''
+        send_telegram(msg)
+
+    elif cmd == '/pause':
+        PAUSED = True
+        PAUSE_UNTIL = time.time() + 3600
+        send_telegram("⏸️ Trading paused for 1 hour")
+
+    elif cmd == '/resume':
+        PAUSED = False
+        PAUSE_UNTIL = None
+        send_telegram("▶️ Trading resumed")
+
+    elif cmd == '/positions':
+        open_pos = [t for t in data['trades'] if t.get('status') == 'OPEN']
+        if not open_pos:
+            send_telegram("No open positions")
+        else:
+            msg = "📊 OPEN POSITIONS\n\n"
+            for p in open_pos:
+                msg += f"{p['symbol']} {p['direction']}\n"
+                msg += f"Entry: ${p['entry']:.2f}\n"
+                msg += f"Stop: ${p['stop']:.2f} | Target: ${p['target']:.2f}\n\n"
+            send_telegram(msg)
+
+    elif cmd == '/risk':
+        if len(parts) > 1:
+            try:
+                new_risk = float(parts[1]) / 100
+                RISK_PCT = new_risk
+                send_telegram(f"✅ Risk changed to {parts[1]}%")
+            except:
+                send_telegram("Usage: /risk 5 (for 5%)")
+        else:
+            send_telegram(f"Current risk: {RISK_PCT*100}%")
+
+    elif cmd == '/rr':
+        if len(parts) > 1:
+            try:
+                RR_MULTIPLIER = float(parts[1])
+                send_telegram(f"✅ RR changed to 1:{parts[1]}")
+            except:
+                send_telegram("Usage: /rr 3 (for 1:3)")
+        else:
+            send_telegram(f"Current RR: 1:{RR_MULTIPLIER}")
+
+    elif cmd == '/add':
+        if len(parts) > 1:
+            sym = parts[1].upper()
+            if sym not in SYMBOLS:
+                SYMBOLS.append(sym)
+                send_telegram(f"✅ Added {sym}")
+            else:
+                send_telegram(f"{sym} already in list")
+        else:
+            send_telegram("Usage: /add BTC")
+
+    elif cmd == '/remove':
+        if len(parts) > 1:
+            sym = parts[1].upper()
+            if sym in SYMBOLS:
+                SYMBOLS.remove(sym)
+                send_telegram(f"✅ Removed {sym}")
+            else:
+                send_telegram(f"{sym} not in list")
+        else:
+            send_telegram("Usage: /remove BTC")
+
+def check_commands():
+    global PAUSED, PAUSE_UNTIL
+    if PAUSE_UNTIL and time.time() > PAUSE_UNTIL:
+        PAUSED = False
+        PAUSE_UNTIL = None
+        send_telegram("▶️ Auto-resumed after 1 hour pause")
+
+    try:
+        url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/getUpdates?timeout=1"
+        resp = requests.get(url, timeout=5).json()
+        if resp.get('ok'):
+            for u in resp.get('result', []):
+                msg = u.get('message', {}).get('text', '')
+                if msg.startswith('/'):
+                    handle_command(msg)
+                    # Acknowledge
+                    upd_id = u.get('update_id')
+                    requests.get(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/getUpdates?offset={upd_id+1}", timeout=5)
+    except:
+        pass
 
 def load_trades():
     if os.path.exists(DATA_FILE):
@@ -133,6 +244,13 @@ def main():
 
     while True:
         try:
+            # Check for Telegram commands
+            check_commands()
+
+            if PAUSED:
+                time.sleep(CHECK_INTERVAL)
+                continue
+
             for symbol in SYMBOLS:
                 signal_info, error = check_symbol(symbol)
 
