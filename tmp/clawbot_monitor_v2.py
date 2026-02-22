@@ -28,10 +28,33 @@ REPORT_MINUTES = 999999
 TELEGRAM_TOKEN = '8422964344:AAHswTUoFZ4ugI4lpvUwHG5qeMa0LLY95L4'
 TELEGRAM_CHAT_ID = '5284661901'
 DATA_FILE = '/home/node/a0/workspace/c2a978d1-e9c7-41cb-931a-3360100007ca-workspace/tmp/clawbot_paper_trades.json'
+CONFIG_FILE = '/home/node/a0/workspace/c2a978d1-e9c7-41cb-931a-3360100007ca-workspace/tmp/clawbot_settings.json'
 
 PAUSED = False
 PAUSE_UNTIL = None
 UPDATE_OFFSET_FILE = '/home/node/a0/workspace/c2a978d1-e9c7-41cb-931a-3360100007ca-workspace/tmp/telegram_offset.txt'
+
+def load_settings():
+    """Load settings from config file"""
+    global SYMBOLS, RISK_PCT, RR_MULTIPLIER
+    if os.path.exists(CONFIG_FILE):
+        try:
+            with open(CONFIG_FILE, 'r') as f:
+                settings = json.load(f)
+                SYMBOLS = settings.get('symbols', SYMBOLS)
+                RISK_PCT = settings.get('risk_pct', RISK_PCT)
+                RR_MULTIPLIER = settings.get('rr_multiplier', RR_MULTIPLIER)
+        except:
+            pass
+
+def save_settings():
+    """Save settings to config file"""
+    with open(CONFIG_FILE, 'w') as f:
+        json.dump({
+            'symbols': SYMBOLS,
+            'risk_pct': RISK_PCT,
+            'rr_multiplier': RR_MULTIPLIER
+        }, f)
 
 def get_update_offset():
     if os.path.exists(UPDATE_OFFSET_FILE):
@@ -116,6 +139,7 @@ Risk: {RISK_PCT*100:.0f}% | RR: 1:{RR_MULTIPLIER}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 🤖 CLAWBOT Ghost to the Post Strategy
+'''
         send_telegram(msg)
 
     elif cmd == '/pause':
@@ -154,10 +178,11 @@ Risk: {RISK_PCT*100:.0f}% | RR: 1:{RR_MULTIPLIER}
                 # Calculate unrealized PnL
                 if p['direction'] == 'LONG':
                     pnl_pct = (current_price - p['entry']) / p['entry'] * 100
+                    unrealized = (current_price - p['entry']) * p['position_size']
                 else:
                     pnl_pct = (p['entry'] - current_price) / p['entry'] * 100
+                    unrealized = (p['entry'] - current_price) * p['position_size']
 
-                unrealized = data['capital'] * RISK_PCT * (pnl_pct / (RISK_PCT * 100 * RR_MULTIPLIER))
                 total_unrealized += unrealized
 
                 emoji = "🟢" if pnl_pct >= 0 else "🔴"
@@ -174,6 +199,7 @@ Risk: {RISK_PCT*100:.0f}% | RR: 1:{RR_MULTIPLIER}
             try:
                 new_risk = float(parts[1]) / 100
                 RISK_PCT = new_risk
+                save_settings()
                 send_telegram(f"✅ Risk changed to {parts[1]}%")
             except:
                 send_telegram("Usage: /risk 5 (for 5%)")
@@ -184,6 +210,7 @@ Risk: {RISK_PCT*100:.0f}% | RR: 1:{RR_MULTIPLIER}
         if len(parts) > 1:
             try:
                 RR_MULTIPLIER = float(parts[1])
+                save_settings()
                 send_telegram(f"✅ RR changed to 1:{parts[1]}")
             except:
                 send_telegram("Usage: /rr 3 (for 1:3)")
@@ -195,6 +222,7 @@ Risk: {RISK_PCT*100:.0f}% | RR: 1:{RR_MULTIPLIER}
             sym = parts[1].upper()
             if sym not in SYMBOLS:
                 SYMBOLS.append(sym)
+                save_settings()
                 send_telegram(f"✅ Added {sym}")
             else:
                 send_telegram(f"{sym} already in list")
@@ -206,6 +234,7 @@ Risk: {RISK_PCT*100:.0f}% | RR: 1:{RR_MULTIPLIER}
             sym = parts[1].upper()
             if sym in SYMBOLS:
                 SYMBOLS.remove(sym)
+                save_settings()
                 send_telegram(f"✅ Removed {sym}")
             else:
                 send_telegram(f"{sym} not in list")
@@ -340,6 +369,8 @@ def check_symbol(symbol):
         return None, str(e)
 
 def main():
+    load_settings()  # Load saved settings
+
     log("="*50)
     log("CLAWBOT PAPER TRADING STARTED")
     log(f"Symbols: {SYMBOLS}")
