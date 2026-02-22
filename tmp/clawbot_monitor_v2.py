@@ -115,7 +115,7 @@ Risk: {RISK_PCT*100:.0f}% | RR: 1:{RR_MULTIPLIER}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-🤖 CLAWBOT Ghost to the Post'''
+🤖 CLAWBOT Ghost to the Post Strategy
         send_telegram(msg)
 
     elif cmd == '/pause':
@@ -307,16 +307,12 @@ def fetch_ohlcv(symbol, timeframe, limit=200):
 def detect_swings(df):
     df = df.copy()
     df['swing'] = None
-    # Ghost to the Post: 21 candles (10 back + current + 10 forward)
-    # In live trading: check if current is highest/lowest of past 21 candles
-    i = len(df) - 1  # Current candle
-    # Need at least 21 candles
+    # Ghost to the Post Strategy
+    i = len(df) - 1
     if i < 20:
         return df
-    # Swing High: current high is highest of past 21 candles (current + 20 back)
     if df['high'].iloc[i] >= df['high'].iloc[i-20:i+1].max():
         df.iloc[i, df.columns.get_loc('swing')] = 'SWING_HIGH'
-    # Swing Low: current low is lowest of past 21 candles
     if df['low'].iloc[i] <= df['low'].iloc[i-20:i+1].min():
         df.iloc[i, df.columns.get_loc('swing')] = 'SWING_LOW'
     return df

@@ -136,16 +136,14 @@ def fetch_ohlcv(symbol, timeframe, limit=200):
         return None
 
 def detect_swings(df):
-    """Same as paper - Ghost to the Post 21 candles"""
+    """Ghost to the Post Strategy"""
     df = df.copy()
     df['swing'] = None
     i = len(df) - 1
     if i < 20:
         return df
-    # Swing High: current high is highest of past 21 candles
     if df['high'].iloc[i] >= df['high'].iloc[i-20:i+1].max():
         df.iloc[i, df.columns.get_loc('swing')] = 'SWING_HIGH'
-    # Swing Low: current low is lowest of past 21 candles
     if df['low'].iloc[i] <= df['low'].iloc[i-20:i+1].min():
         df.iloc[i, df.columns.get_loc('swing')] = 'SWING_LOW'
     return df
