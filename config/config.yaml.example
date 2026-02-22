@@ -1,0 +1,47 @@
+# CLAWBOT Configuration Template
+# Copy this file to config.yaml and fill in your credentials
+
+# MetaAPI Settings
+metaapi:
+  account_id: "YOUR_METAAPI_ACCOUNT_ID"
+  token: "YOUR_METAAPI_TOKEN"
+  symbols:
+    - NAS100
+    - BTCUSD
+  timeframes:
+    M1:
+      candles: 500
+      refresh: 60
+    M5:
+      candles: 500
+      refresh: 300
+    M15:
+      candles: 500
+      refresh: 900
+
+# Polymarket Settings
+polymarket:
+  api_key: "YOUR_POLYMARKET_API_KEY"
+  api_secret: "YOUR_POLYMARKET_API_SECRET"
+  endpoint: "https://clob.polymarket.com"
+  min_depth: 10000
+  max_spread: 0.015
+
+# Telegram Settings
+telegram:
+  bot_token: "YOUR_TELEGRAM_BOT_TOKEN"
+  chat_id: "YOUR_TELEGRAM_CHAT_ID"
+
+# Trading Engine Selection
+#   3 - DJ Mode (Polymarket) - Kelly sizing, Double after win, Vault 25%
+#   4 - Suspension Blocks (MT5) - 3-candle patterns with gaps + imbalances
+#   5 - Hourly First FVG (MT5) - First FVG each hour with stats
+engine: 3
+
+# Trading Settings
+trading:
+  kelly_fraction: 0.25
+  min_risk: 0.01
+  max_risk: 0.05
+  dj_mode:
+    reward_risk_ratio: 5

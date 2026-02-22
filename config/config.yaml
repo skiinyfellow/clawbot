@@ -1,0 +1,197 @@
+# CLAWBOT Configuration
+
+# MetaAPI Settings
+metaapi:
+  account_id: ""
+  token: ""
+  symbols:
+    - NAS100
+    - BTCUSD
+  timeframes:
+    M1:
+      candles: 500
+      refresh: 60
+    M5:
+      candles: 500
+      refresh: 300
+    M15:
+      candles: 500
+      refresh: 900
+
+# Polymarket Settings
+polymarket:
+  api_key: ""
+  api_secret: ""
+  endpoint: "https://clob.polymarket.com"
+  # Liquidity parameters
+  min_depth: 10000  # Minimum orderbook depth in USD
+  max_spread: 0.015  # Maximum spread (1.5%)
+
+# Trading Engine Selection
+# Choose which engine to run:
+#   1 - Liquidity Fade - Risk-based, fixed RR
+#   2 - DJ Mode - Kelly sizing, Double after win, Vault 25%
+#   3 - Suspension Blocks - 3-candle patterns with gaps + imbalances
+#   4 - Hourly First FVG - First FVG each hour with stats
+#   5 - LFG - Liquidity + FVG + HTF for 5-min Polymarket
+engine: 2
+
+# Market Selection (per engine)
+# Options: polymarket, mt5, both
+# All engines can trade on any market
+markets:
+  enabled: both  # Run on: polymarket, mt5, or both
+  primary: mt5   # Primary data source for signals
+
+# Market Configuration - All engines support both markets
+# Each market can be enabled/disabled independently
+
+# Polymarket Trading (probability markets)
+polymarket_trading:
+  enabled: true
+  min_depth: 10000    # Minimum orderbook depth in USD
+  max_spread: 0.015   # Maximum spread (1.5%)
+  max_position_size: 1000  # Max $ per trade
+  Kelly:
+    fraction: 0.25    # Fractional Kelly (25%)
+    min_risk: 0.01    # 1% min
+    max_risk: 0.05    # 5% max
+  vault:
+    percentage: 0.25  # 25% to vault after win
+
+# MT5 Trading (forex/crypto via MetaAPI)
+mt5_trading:
+  enabled: true
+  symbols:
+    - NAS100
+    - BTCUSD
+    - XAUUSD
+  Kelly:
+    fraction: 0.25    # Fractional Kelly (25%)
+    min_risk: 0.01    # 1% min
+    max_risk: 0.05    # 5% max
+  vault:
+    percentage: 0.25  # 25% to vault after win
+
+# Trading Settings
+trading:
+  # Engine 1: Liquidity Fade (Standard)
+  liquidity_fade:
+    risk_per_trade: 0.05  # 5% risk
+    reward_risk_ratio: 2   # 1:5 reward
+
+  # Engine 2: Degen
+  degen:
+    risk_per_trade: 1.0  # 100% - one loss = wipeout
+
+  # Engine 3 & 4: DJ Mode
+  dj_mode:
+    base_risk: 0.05       # 5% base risk
+    reward_risk_ratio: 2   # 1:5 reward
+    wins_to_lock: 2       # Consecutive wins to lock profits
+
+  # Engine 4: Income Edition
+  income:
+    kelly_fraction: 0.25  # Fractional Kelly
+    max_drawdown: 0.20    # 20% max drawdown
+
+  # Bayesian engine
+  min_edge: 0.08  # Minimum edge threshold (8%)
+
+  # Kelly sizing (for Engine 1)
+  kelly_fraction: 0.25  # Fractional Kelly multiplier
+  min_risk: 0.01  # Minimum risk per trade (1%)
+  max_risk: 0.05  # Maximum risk per trade (5%)
+
+  # Monte Carlo
+  monte_carlo_paths: 50000
+  max_ruin_prob: 0.10  # Maximum allowed ruin probability (10%)
+
+  # Risk management
+  max_daily_trades: 10
+  max_concurrent_positions: 3
+
+# Logging
+logging:
+  level: "INFO"
+  file: "clawbot.log"
+  console: true
+
+# Execution
+execution:
+  simulate: false  # Set to true for paper trading
+  order_timeout: 30  # seconds
+
+# Telegram Notifications
+telegram:
+  enabled: true
+  alerts:
+    trades: true      # Trade execution alerts
+    signals: true     # Signal detection alerts
+    errors: true     # Error alerts
+    health: true     # Periodic health checks
+    startup: true    # Startup/shutdown alerts
+
+# Suspension Block Strategy (Engine 5)
+suspension_blocks:
+  inversion_window: 10    # Bars to check for block inversion
+  mitigation_threshold: 0.01  # Fill % to consider mitigated
+  min_rr_ratio: 1.5       # Minimum risk:reward ratio
+
+# Hourly First FVG Strategy (Engine 6)
+hourly_fvg:
+  # First FVG on 5m chart upon each hour open
+  ltf_resolution: "5"      # 5m chart
+  min_continuation: 65.0   # Minimum continuation % to take trade
+  min_hourly_bias: 50.0    # Minimum bullish bias % for long trades
+
+# Engine 5: Spread Capture (Roh's Edge)
+# Runs PARALLEL with other engines - captures spread inefficiencies
+# Can be enabled/disabled independently
+lfg:
+  enabled: true
+  # Trade on BOTH Polymarket and MT5
+  markets:
+    polymarket: true
+    mt5: true
+
+  # Polymarket settings (LMSR)
+  polymarket:
+    markets:
+      - nas100
+      - btc
+      - eth
+      - gold
+    timeframes:
+      - "5m"
+      - "15m"
+      - "1h"
+    lmsr:
+      liquidity_parameter: 1000
+      min_depth: 500
+      max_spread: 0.03
+
+  # MT5 settings
+  mt5:
+    symbols:
+      - NAS100
+      - BTCUSD
+      - XAUUSD
+    timeframes:
+      - "5m"
+      - "15m"
+
+  # Structural settings
+  lookback_bars: 50
+  tolerance: 0.001
+  max_pool_distance: 0.02
+  compression_bars: 5
+  compression_threshold: 0.003
+  fvg_lookback: 10
+  min_fvg_size: 0.001
+  htf_timeframe: "15m"
+  min_confidence: 25
+
+  # Position sizing (NO VAULT)
+  use_kelly: true
+  kelly_fraction: 0.25
