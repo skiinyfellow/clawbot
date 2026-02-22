@@ -31,10 +31,25 @@ DATA_FILE = '/home/node/a0/workspace/c2a978d1-e9c7-41cb-931a-3360100007ca-worksp
 
 PAUSED = False
 PAUSE_UNTIL = None
+UPDATE_OFFSET_FILE = '/home/node/a0/workspace/c2a978d1-e9c7-41cb-931a-3360100007ca-workspace/tmp/telegram_offset.txt'
+
+def get_update_offset():
+    if os.path.exists(UPDATE_OFFSET_FILE):
+        with open(UPDATE_OFFSET_FILE) as f:
+            return int(f.read().strip())
+    return None
+
+def set_update_offset(offset):
+    with open(UPDATE_OFFSET_FILE, 'w') as f:
+        f.write(str(offset))
 
 # Initialize exchanges
 kucoin = ccxt.kucoin({'enableRateLimit': True})
 gate = ccxt.gate({'enableRateLimit': True})
+
+# Symbol mappings
+crypto_symbols = {'BTC-USD': ('BTC/USDT', kucoin), 'ETH-USD': ('ETH/USDT', kucoin), 'SOL': ('SOL/USDT', gate), 'XRP': ('XRP/USDT', gate)}
+stock_symbols = {'QQQ': ('QQQX/USDT', gate), 'TSLA': ('TSLAON/USDT', gate)}
 
 def send_telegram(msg):
     try:
@@ -68,6 +83,41 @@ Open Positions: {len(open_pos)}
 Status: {'PAUSED' if PAUSED else 'ACTIVE'}'''
         send_telegram(msg)
 
+    elif cmd == '/report':
+        open_pos = [t for t in data['trades'] if t.get('status') == 'OPEN']
+        wins = [t for t in data['trades'] if t.get('status') == 'TAKE_PROFIT']
+        losses = [t for t in data['trades'] if t.get('status') == 'STOPPED']
+        total = len(wins) + len(losses)
+        wr = len(wins) / total * 100 if total > 0 else 0
+        avg_win = sum(t.get('pnl_pct', 0) for t in wins) / len(wins) if wins else 0
+        avg_loss = sum(t.get('pnl_pct', 0) for t in losses) / len(losses) if losses else 0
+
+        msg = f'''📊 CLAWBOT PORTFOLIO REPORT
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+💰 CAPITAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Started: $100
+Current: ${data.get('capital', 100):.2f}
+Return: {data.get('capital', 100) - 100:+.0f}%
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📈 TRADING STATS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Total Trades: {total}
+Wins: {len(wins)} | Losses: {len(losses)} | Open: {len(open_pos)}
+Win Rate: {wr:.1f}%
+
+Avg Win: +{avg_win:.1f}%
+Avg Loss: {avg_loss:.1f}%
+
+Risk: {RISK_PCT*100:.0f}% | RR: 1:{RR_MULTIPLIER}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🤖 CLAWBOT Ghost to the Post'''
+        send_telegram(msg)
+
     elif cmd == '/pause':
         PAUSED = True
         PAUSE_UNTIL = time.time() + 3600
@@ -84,10 +134,39 @@ Status: {'PAUSED' if PAUSED else 'ACTIVE'}'''
             send_telegram("No open positions")
         else:
             msg = "📊 OPEN POSITIONS\n\n"
+            total_unrealized = 0
             for p in open_pos:
+                # Get current price
+                sym = p['symbol']
+                ccxt_sym, exch = None, None
+                if sym in crypto_symbols:
+                    ccxt_sym, exch = crypto_symbols[sym]
+                elif sym in stock_symbols:
+                    ccxt_sym, exch = stock_symbols[sym]
+                current_price = p['entry']
+                if ccxt_sym:
+                    try:
+                        ticker = exch.fetch_ticker(ccxt_sym)
+                        current_price = ticker['last']
+                    except:
+                        pass
+
+                # Calculate unrealized PnL
+                if p['direction'] == 'LONG':
+                    pnl_pct = (current_price - p['entry']) / p['entry'] * 100
+                else:
+                    pnl_pct = (p['entry'] - current_price) / p['entry'] * 100
+
+                unrealized = data['capital'] * RISK_PCT * (pnl_pct / (RISK_PCT * 100 * RR_MULTIPLIER))
+                total_unrealized += unrealized
+
+                emoji = "🟢" if pnl_pct >= 0 else "🔴"
                 msg += f"{p['symbol']} {p['direction']}\n"
-                msg += f"Entry: ${p['entry']:.2f}\n"
+                msg += f"Entry: ${p['entry']:.2f} | Now: ${current_price:.2f}\n"
+                msg += f"{emoji} P&L: {pnl_pct:+.2f}%\n"
                 msg += f"Stop: ${p['stop']:.2f} | Target: ${p['target']:.2f}\n\n"
+
+            msg += f"Total Unrealized: ${total_unrealized:+.2f}"
             send_telegram(msg)
 
     elif cmd == '/risk':
@@ -141,10 +220,17 @@ def check_commands():
         send_telegram("▶️ Auto-resumed after 1 hour pause")
 
     try:
+        offset = get_update_offset()
         url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/getUpdates?timeout=1"
+        if offset:
+            url += f"&offset={offset}"
         resp = requests.get(url, timeout=5).json()
-        if resp.get('ok'):
+
+        if resp.get('ok') and resp.get('result'):
             for u in resp.get('result', []):
+                upd_id = u.get('update_id', 0)
+                set_update_offset(upd_id + 1)
+
                 # Handle text commands
                 msg = u.get('message', {}).get('text', '')
                 if msg.startswith('/'):
@@ -176,15 +262,14 @@ def check_commands():
                         RR_MULTIPLIER = min(10, RR_MULTIPLIER + 1)
                         send_telegram(f"🔄 RR: 1:{RR_MULTIPLIER}")
 
-                    # Answer callback to remove loading state
+                    # Answer callback
                     cb_id = cb.get('id')
-                    requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/answerCallbackQuery", json={"callback_query_id": cb_id})
-
-                # Acknowledge update
-                upd_id = u.get('update_id')
-                requests.get(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/getUpdates?offset={upd_id+1}", timeout=5)
-    except:
-        pass
+                    try:
+                        requests.post(f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/answerCallbackQuery", json={"callback_query_id": cb_id}, timeout=3)
+                    except:
+                        pass
+    except Exception as e:
+        log(f"Command check error: {e}")
 
 def load_trades():
     if os.path.exists(DATA_FILE):
@@ -203,9 +288,6 @@ def get_atr(df, period=14):
     return pd.concat([tr1, tr2, tr3], axis=1).max(axis=1).rolling(period).mean()
 
 def fetch_ohlcv(symbol, timeframe, limit=200):
-    crypto_symbols = {'BTC-USD': ('BTC/USDT', kucoin), 'ETH-USD': ('ETH/USDT', kucoin), 'SOL': ('SOL/USDT', gate), 'XRP': ('XRP/USDT', gate)}
-    stock_symbols = {'QQQ': ('QQQX/USDT', gate), 'TSLA': ('TSLAON/USDT', gate)}
-
     if symbol in crypto_symbols:
         sym, exchange = crypto_symbols[symbol]
     elif symbol in stock_symbols:
@@ -225,11 +307,18 @@ def fetch_ohlcv(symbol, timeframe, limit=200):
 def detect_swings(df):
     df = df.copy()
     df['swing'] = None
-    for i in range(10, len(df) - 10):
-        if df['high'].iloc[i] >= df['high'].iloc[i-10:i].max() and df['high'].iloc[i] >= df['high'].iloc[i+1:i+11].max():
-            df.iloc[i, df.columns.get_loc('swing')] = 'SWING_HIGH'
-        if df['low'].iloc[i] <= df['low'].iloc[i-10:i].min() and df['low'].iloc[i] <= df['low'].iloc[i+1:i+11].min():
-            df.iloc[i, df.columns.get_loc('swing')] = 'SWING_LOW'
+    # Ghost to the Post: 21 candles (10 back + current + 10 forward)
+    # In live trading: check if current is highest/lowest of past 21 candles
+    i = len(df) - 1  # Current candle
+    # Need at least 21 candles
+    if i < 20:
+        return df
+    # Swing High: current high is highest of past 21 candles (current + 20 back)
+    if df['high'].iloc[i] >= df['high'].iloc[i-20:i+1].max():
+        df.iloc[i, df.columns.get_loc('swing')] = 'SWING_HIGH'
+    # Swing Low: current low is lowest of past 21 candles
+    if df['low'].iloc[i] <= df['low'].iloc[i-20:i+1].min():
+        df.iloc[i, df.columns.get_loc('swing')] = 'SWING_LOW'
     return df
 
 def check_symbol(symbol):
@@ -260,10 +349,13 @@ def main():
     log(f"Symbols: {SYMBOLS}")
     log(f"Risk: {RISK_PCT*100}%")
     log("="*50)
+    sys.stdout.flush()
 
     send_telegram("🤖 CLAWBOT Started\n\n" + f"Symbols: {len(SYMBOLS)}\nRisk: {RISK_PCT*100}%")
 
     data = load_trades()
+    log(f"Loaded {len(data['trades'])} trades, capital: ${data.get('capital', 100):.2f}")
+    sys.stdout.flush()
     last_heartbeat = datetime.now()
     waiting_for_close = False
 
@@ -279,19 +371,42 @@ def main():
             # Check for Telegram commands
             check_commands()
 
+            # Explicit flush
+            sys.stdout.flush()
+
+            # Heartbeat log every 30 minutes
+            if int(time.time()) % 1800 < CHECK_INTERVAL:
+                log(f"HEARTBEAT - Capital: ${data.get('capital', 100):.2f}")
+                sys.stdout.flush()
+
             if PAUSED:
                 time.sleep(CHECK_INTERVAL)
                 continue
 
             for symbol in SYMBOLS:
+                log(f"Checking {symbol}...")
+                sys.stdout.flush()
                 signal_info, error = check_symbol(symbol)
 
-                # Check open positions FIRST
+                # Check open positions FIRST (regardless of signal)
                 open_positions = [t for t in data['trades'] if t.get('status') == 'OPEN' and t.get('symbol') == symbol]
 
-                if open_positions and signal_info:
+                if open_positions:
                     existing = open_positions[0]
-                    current = signal_info['current_price']
+                    # Get current price - use signal price if available, otherwise fetch
+                    if signal_info:
+                        current = signal_info['current_price']
+                    else:
+                        # Fetch current price directly
+                        try:
+                            if symbol in crypto_symbols:
+                                cc, ex = crypto_symbols[symbol]
+                            elif symbol in stock_symbols:
+                                cc, ex = stock_symbols[symbol]
+                            current = ex.fetch_ticker(cc)['last']
+                        except:
+                            time.sleep(CHECK_INTERVAL)
+                            continue
 
                     if existing['status'] == 'OPEN':
                         if existing['direction'] == 'SHORT':
@@ -380,7 +495,11 @@ def main():
             time.sleep(CHECK_INTERVAL)
 
         except Exception as e:
-            log(f"Error: {e}")
+            log(f"ERROR: {e}")
+            try:
+                send_telegram(f"⚠️ Error: {e}")
+            except:
+                pass
             time.sleep(CHECK_INTERVAL)
 
 if __name__ == "__main__":
