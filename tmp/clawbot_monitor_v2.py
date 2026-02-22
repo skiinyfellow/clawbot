@@ -41,7 +41,7 @@ def send_telegram(msg):
         pass
 
 def log(msg):
-    print(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}")
+    print(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}", flush=True)
 
 def load_trades():
     if os.path.exists(DATA_FILE):
