@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Structure</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #12121a;
+            --bg-hover: #1a1a25;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.08);
+            --success: #10b981;
+            --purple: #a855f7;
+            --blue: #3b82f6;
+            --orange: #f97316;
+            --pink: #ec4899;
+            --cyan: #06b6d4;
+            --gradient-1: linear-gradient(135deg, #6366f1, #a855f7);
+            --gradient-2: linear-gradient(135deg, #3b82f6, #6366f1);
+            --gradient-developer: linear-gradient(135deg, #10b981, #06b6d4);
+            --gradient-writer: linear-gradient(135deg, #f97316, #ec4899);
+            --gradient-designer: linear-gradient(135deg, #a855f7, #ec4899);
+            --gradient-researcher: linear-gradient(135deg, #3b82f6, #06b6d4);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(99, 102, 241, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.08) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        header {
+            background: rgba(18, 18, 26, 0.8);
+            backdrop-filter: blur(20px);
+            padding: 25px 40px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+
+        /* Leader */
+        .leader-section {
+            margin-bottom: 50px;
+        }
+
+        .leader-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 40px;
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .leader-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient-1);
+        }
+
+        .leader-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: var(--gradient-1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            flex-shrink: 0;
+            box-shadow: 0 0 40px var(--accent-glow);
+        }
+
+        .leader-info h2 {
+            font-size: 1.75rem;
+            margin-bottom: 8px;
+        }
+
+        .leader-role {
+            display: inline-block;
+            padding: 6px 14px;
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--accent);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .leader-desc {
+            color: var(--text-muted);
+            max-width: 600px;
+        }
+
+        .leader-stats {
+            display: flex;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .leader-stat {
+            text-align: center;
+        }
+
+        .leader-stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .leader-stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* Teams */
+        .teams-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+        }
+
+        .team-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 30px;
+        }
+
+        .team-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .team-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .team-icon.developer { background: var(--gradient-developer); }
+        .team-icon.writer { background: var(--gradient-writer); }
+        .team-icon.designer { background: var(--gradient-designer); }
+        .team-icon.researcher { background: var(--gradient-researcher); }
+
+        .team-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .team-desc {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .team-members {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .member-card {
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .member-card:hover {
+            border-color: var(--accent);
+            transform: translateX(4px);
+        }
+
+        .member-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .member-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .member-avatar.developer { background: rgba(16, 185, 129, 0.2); }
+        .member-avatar.writer { background: rgba(249, 115, 22, 0.2); }
+        .member-avatar.designer { background: rgba(168, 85, 247, 0.2); }
+        .member-avatar.researcher { background: rgba(59, 130, 246, 0.2); }
+
+        .member-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .member-type {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .member-desc {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .member-skills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .skill-tag {
+            padding: 4px 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* Org chart */
+        .org-chart {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 50px;
+        }
+
+        .org-level {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .org-node {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            min-width: 150px;
+            transition: all 0.3s ease;
+        }
+
+        .org-node:hover {
+            border-color: var(--accent);
+            transform: translateY(-4px);
+        }
+
+        .org-node.leader {
+            border-color: var(--accent);
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(168, 85, 247, 0.1));
+        }
+
+        .org-node-icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .org-node-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .org-node-role {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .org-connector {
+            width: 2px;
+            height: 30px;
+            background: var(--border);
+            margin: 10px 0;
+        }
+
+        .org-row {
+            display: flex;
+            gap: 40px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .leader-card {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .leader-stats {
+                justify-content: center;
+            }
+
+            .teams-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Team Structure</h1>
+        <p class="subtitle">Meet the team behind CLAWBOT and Mission Control</p>
+    </header>
+
+    <div class="container">
+        <!-- Org Chart -->
+        <div class="org-chart">
+            <div class="org-level">
+                <div class="org-node leader">
+                    <div class="org-node-icon">🤖</div>
+                    <div class="org-node-name">Claude Opus</div>
+                    <div class="org-node-role">Lead AI</div>
+                </div>
+            </div>
+            <div class="org-connector"></div>
+            <div class="org-row">
+                <div class="org-node">
+                    <div class="org-node-icon">👨‍💻</div>
+                    <div class="org-node-name">Developer</div>
+                    <div class="org-node-role">4 agents</div>
+                </div>
+                <div class="org-node">
+                    <div class="org-node-icon">✍️</div>
+                    <div class="org-node-name">Writer</div>
+                    <div class="org-node-role">2 agents</div>
+                </div>
+                <div class="org-node">
+                    <div class="org-node-icon">🎨</div>
+                    <div class="org-node-name">Designer</div>
+                    <div class="org-node-role">1 agent</div>
+                </div>
+                <div class="org-node">
+                    <div class="org-node-icon">🔍</div>
+                    <div class="org-node-name">Researcher</div>
+                    <div class="org-node-role">1 agent</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Leader -->
+        <section class="leader-section">
+            <div class="leader-card">
+                <div class="leader-avatar">🤖</div>
+                <div class="leader-info">
+                    <h2>Claude Opus 4.6</h2>
+                    <span class="leader-role">Lead AI Agent</span>
+                    <p class="leader-desc">
+                        The main AI agent orchestrating all work. Manages subagents, makes decisions,
+                        and directly handles complex tasks. Uses the full Claude model for reasoning,
+                        planning, and execution.
+                    </p>
+                    <div class="leader-stats">
+                        <div class="leader-stat">
+                            <div class="leader-stat-value">8</div>
+                            <div class="leader-stat-label">Subagents</div>
+                        </div>
+                        <div class="leader-stat">
+                            <div class="leader-stat-value">100%</div>
+                            <div class="leader-stat-label">Uptime</div>
+                        </div>
+                        <div class="leader-stat">
+                            <div class="leader-stat-value">∞</div>
+                            <div class="leader-stat-label">Context</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Teams Grid -->
+        <div class="teams-grid">
+            <!-- Developer Team -->
+            <section class="team-section">
+                <div class="team-header">
+                    <div class="team-icon developer">👨‍💻</div>
+                    <div>
+                        <h3 class="team-title">Developer Team</h3>
+                        <p class="team-desc">Code specialists for building and debugging</p>
+                    </div>
+                </div>
+                <div class="team-members">
+                    <div class="member-card">
+                        <div class="member-header">
+                            <div class="member-avatar developer">⚡</div>
+                            <div>
+                                <div class="member-name">Explore Agent</div>
+                                <div class="member-type">Codebase Specialist</div>
+                            </div>
+                        </div>
+                        <p class="member-desc">
+                            Fast search and exploration of codebases. Finds files, functions,
+                            patterns, and answers questions about existing code.
+                        </p>
+                        <div class="member-skills">
+                            <span class="skill-tag">Glob</span>
+                            <span class="skill-tag">Grep</span>
+                            <span class="skill-tag">Read</span>
+                        </div>
+                    </div>
+
+                    <div class="member-card">
+                        <div class="member-header">
+                            <div class="member-avatar developer">🔨</div>
+                            <div>
+                                <div class="member-name">Bash Agent</div>
+                                <div class="member-type">Terminal Specialist</div>
+                            </div>
+                        </div>
+                        <p class="member-desc">
+                            Executes shell commands, git operations, npm scripts,
+                            and system operations. Handles build and deployment.
+                        </p>
+                        <div class="member-skills">
+                            <span class="skill-tag">Git</span>
+                            <span class="skill-tag">npm</span>
+                            <span class="skill-tag">Docker</span>
+                        </div>
+                    </div>
+
+                    <div class="member-card">
+                        <div class="member-header">
+                            <div class="member-avatar developer">📋</div>
+                            <div>
+                                <div class="member-name">General Purpose</div>
+                                <div class="member-type">Multi-task Handler</div>
+                            </div>
+                        </div>
+                        <p class="member-desc">
+                            Handles complex multi-step tasks that require planning,
+                            multiple tool calls, and coordination.
+                        </p>
+                        <div class="member-skills">
+                            <span class="skill-tag">Task</span>
+                            <span class="skill-tag">Planning</span>
+                            <span class="skill-tag">Coordination</span>
+                        </div>
+                    </div>
+
+                    <div class="member-card">
+                        <div class="member-header">
+                            <div class="member-avatar developer">🏗️</div>
+                            <div>
+                                <div class="member-name">Plan Agent</div>
+                                <div class="member-type">Architecture Specialist</div>
+                            </div>
+                        </div>
+                        <p class="member-desc">
+                            Designs implementation strategies and plans.
+                            Breaks down complex features into actionable steps.
+                        </p>
+                        <div class="member-skills">
+                            <span class="skill-tag">Architecture</span>
+                            <span class="skill-tag">Planning</span>
+                            <span class="skill-tag">Strategy</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Writer Team -->
+            <section class="team-section">
+                <div class="team-header">
+                    <div class="team-icon writer">✍️</div>
+                    <div>
+                        <h3 class="team-title">Writer Team</h3>
+                        <p class="team-desc">Content creation and documentation</p>
+                    </div>
+                </div>
+                <div class="team-members">
+                    <div class="member-card">
+                        <div class="member-header">
+                            <div class="member-avatar writer">📝</div>
+                            <div>
+                                <div class="member-name">Doc Writer</div>
+                                <div class="member-type">Documentation</div>
+                            </div>
+                        </div>
+                        <p class="member-desc">
+                            Creates and maintains documentation, README files,
+                            and technical guides.
+                        </p>
+                        <div class="member-skills">
+                            <span class="skill-tag">Markdown</span>
+                            <span class="skill-tag">API Docs</span>
+                            <span class="skill-tag">Guides</span>
+                        </div>
+                    </div>
+
+                    <div class="member-card">
+                        <div class="member-header">
+                            <div class="member-avatar writer">📧</div>
+                            <div>
+                                <div class="member-name">Email Writer</div>
+                                <div class="member-type">Communication</div>
+                            </div>
+                        </div>
+                        <p class="member-desc">
+                            Composes emails and messages. Handles threading,
+                            formatting, and professional tone.
+                        </p>
+                        <div class="member-skills">
+                            <span class="skill-tag">Email</span>
+                            <span class="skill-tag">Composing</span>
+                            <span class="skill-tag">Formatting</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Designer Team -->
+            <section class="team-section">
+                <div class="team-header">
+                    <div class="team-icon designer">🎨</div>
+                    <div>
+                        <h3 class="team-title">Designer Team</h3>
+                        <p class="team-desc">UI/UX and frontend design</p>
+                    </div>
+                </div>
+                <div class="team-members">
+                    <div class="member-card">
+                        <div class="member-header">
+                            <div class="member-avatar designer">🎯</div>
+                            <div>
+                                <div class="member-name">Frontend Designer</div>
+                                <div class="member-type">UI/UX Specialist</div>
+                            </div>
+                        </div>
+                        <p class="member-desc">
+                            Creates beautiful, production-ready frontend interfaces
+                            using React, HTML/CSS, and modern design patterns.
+                        </p>
+                        <div class="member-skills">
+                            <span class="skill-tag">React</span>
+                            <span class="skill-tag">CSS</span>
+                            <span class="skill-tag">UI Design</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Researcher Team -->
+            <section class="team-section">
+                <div class="team-header">
+                    <div class="team-icon researcher">🔍</div>
+                    <div>
+                        <h3 class="team-title">Researcher Team</h3>
+                        <p class="team-desc">Information gathering and analysis</p>
+                    </div>
+                </div>
+                <div class="team-members">
+                    <div class="member-card">
+                        <div class="member-header">
+                            <div class="member-avatar researcher">🌐</div>
+                            <div>
+                                <div class="member-name">Web Researcher</div>
+                                <div class="member-type">Deep Search</div>
+                            </div>
+                        </div>
+                        <p class="member-desc">
+                            Comprehensive research using multiple sources,
+                            cross-verification, and structured reports with citations.
+                        </p>
+                        <div class="member-skills">
+                            <span class="skill-tag">WebSearch</span>
+                            <span class="skill-tag">WebFetch</span>
+                            <span class="skill-tag">Analysis</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</body>
+</html>

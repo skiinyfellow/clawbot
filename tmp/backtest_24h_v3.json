@@ -1,0 +1,29 @@
+[
+  {
+    "symbol": "BTC/USDT",
+    "trades": 16,
+    "wins": 13,
+    "losses": 3,
+    "win_rate": 81.25,
+    "final_capital": 7692.027109796998,
+    "total_return": 7592.027109796999
+  },
+  {
+    "symbol": "QQQX/USDT",
+    "trades": 6,
+    "wins": 5,
+    "losses": 1,
+    "win_rate": 83.33333333333334,
+    "final_capital": 544.8273953125,
+    "total_return": 444.82739531249996
+  },
+  {
+    "symbol": "SPYON/USDT",
+    "trades": 15,
+    "wins": 15,
+    "losses": 0,
+    "win_rate": 100.0,
+    "final_capital": 26334.194176019846,
+    "total_return": 26234.194176019842
+  }
+]

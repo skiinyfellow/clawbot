@@ -1,0 +1,431 @@
+[
+  {
+    "symbol": "BTC/USDT",
+    "trades": 15,
+    "wins": 12,
+    "losses": 3,
+    "win_rate": 80.0,
+    "final_capital": 5304.846282618617,
+    "total_return": 5204.846282618617,
+    "trade_list": [
+      {
+        "time": "2026-02-20 11:55:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 67795.5,
+        "stop": 68030.99,
+        "target": 67089.02,
+        "close_price": 67089.02,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 12:35:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 67307.9,
+        "stop": 67100.34,
+        "target": 67930.57,
+        "close_price": 67100.34,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-20 13:30:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 67874.1,
+        "stop": 68098.34,
+        "target": 67201.39,
+        "close_price": 68098.34,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-20 14:25:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 67623.9,
+        "stop": 67410.33,
+        "target": 68264.61,
+        "close_price": 68264.61,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 15:30:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 67567.0,
+        "stop": 67434.07,
+        "target": 67965.79,
+        "close_price": 67965.79,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 17:10:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 67665.7,
+        "stop": 67592.44,
+        "target": 67885.47,
+        "close_price": 67885.47,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 18:05:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 68072.2,
+        "stop": 68207.87,
+        "target": 67665.19,
+        "close_price": 67665.19,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 19:45:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 67855.8,
+        "stop": 67795.13,
+        "target": 68037.81,
+        "close_price": 68037.81,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 21:30:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 68059.6,
+        "stop": 68103.22,
+        "target": 67928.74,
+        "close_price": 67928.74,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 22:40:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 67615.5,
+        "stop": 67531.59,
+        "target": 67867.24,
+        "close_price": 67867.24,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-21 02:00:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 67757.4,
+        "stop": 67717.84,
+        "target": 67876.07,
+        "close_price": 67876.07,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-21 03:00:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 67862.1,
+        "stop": 67834.56,
+        "target": 67944.71,
+        "close_price": 67944.71,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-21 04:30:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 68210.9,
+        "stop": 68277.12,
+        "target": 68012.24,
+        "close_price": 68277.12,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-21 06:20:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 68196.0,
+        "stop": 68243.33,
+        "target": 68054.01,
+        "close_price": 68054.01,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-21 07:30:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 67955.0,
+        "stop": 67909.42,
+        "target": 68091.74,
+        "close_price": 68091.74,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      }
+    ]
+  },
+  {
+    "symbol": "QQQX/USDT",
+    "trades": 6,
+    "wins": 2,
+    "losses": 4,
+    "win_rate": 33.33333333333333,
+    "final_capital": 109.75181406250002,
+    "total_return": 9.751814062500008,
+    "trade_list": [
+      {
+        "time": "2026-02-20 12:25:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 605.87,
+        "stop": 605.04,
+        "target": 608.38,
+        "close_price": 608.38,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 13:45:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 610.07,
+        "stop": 611.02,
+        "target": 607.23,
+        "close_price": 611.02,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-20 17:00:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 609.96,
+        "stop": 610.04,
+        "target": 609.73,
+        "close_price": 609.73,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 18:25:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 609.93,
+        "stop": 609.52,
+        "target": 611.14,
+        "close_price": 609.52,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-21 01:30:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 609.63,
+        "stop": 610.16,
+        "target": 608.05,
+        "close_price": 610.16,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-21 03:50:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 610.44,
+        "stop": 610.33,
+        "target": 610.77,
+        "close_price": 610.33,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      }
+    ]
+  },
+  {
+    "symbol": "SPYON/USDT",
+    "trades": 15,
+    "wins": 9,
+    "losses": 6,
+    "win_rate": 60.0,
+    "final_capital": 1068.6256011523753,
+    "total_return": 968.6256011523753,
+    "trade_list": [
+      {
+        "time": "2026-02-20 12:25:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 687.78,
+        "stop": 687.27,
+        "target": 689.3,
+        "close_price": 689.3,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 13:45:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 693.03,
+        "stop": 693.71,
+        "target": 691.0,
+        "close_price": 689.3,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 15:05:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 692.49,
+        "stop": 692.67,
+        "target": 691.94,
+        "close_price": 691.94,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 15:25:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 691.92,
+        "stop": 691.75,
+        "target": 692.43,
+        "close_price": 692.43,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-20 16:05:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 692.62,
+        "stop": 693.01,
+        "target": 691.46,
+        "close_price": 693.01,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-20 19:25:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 692.57,
+        "stop": 692.03,
+        "target": 694.2,
+        "close_price": 692.03,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-20 20:40:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 692.0,
+        "stop": 692.73,
+        "target": 689.81,
+        "close_price": 692.73,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-20 22:10:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 693.2,
+        "stop": 693.87,
+        "target": 691.19,
+        "close_price": 692.73,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-21 00:25:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 692.99,
+        "stop": 693.52,
+        "target": 691.41,
+        "close_price": 692.73,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-21 02:05:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 693.02,
+        "stop": 693.47,
+        "target": 691.67,
+        "close_price": 692.73,
+        "status": "STOPPED",
+        "pnl_pct": -15.0
+      },
+      {
+        "time": "2026-02-21 03:05:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 692.05,
+        "stop": 691.66,
+        "target": 693.21,
+        "close_price": 693.21,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-21 05:30:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 693.16,
+        "stop": 693.52,
+        "target": 692.09,
+        "close_price": 692.09,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-21 06:00:00-05:00",
+        "type": "SWING_LOW",
+        "direction": "LONG",
+        "entry": 692.06,
+        "stop": 691.67,
+        "target": 693.23,
+        "close_price": 693.23,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-21 07:25:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 692.77,
+        "stop": 693.31,
+        "target": 691.14,
+        "close_price": 693.23,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      },
+      {
+        "time": "2026-02-21 08:30:00-05:00",
+        "type": "SWING_HIGH",
+        "direction": "SHORT",
+        "entry": 693.3,
+        "stop": 693.96,
+        "target": 691.31,
+        "close_price": 693.23,
+        "status": "TAKE_PROFIT",
+        "pnl_pct": 45.0
+      }
+    ]
+  }
+]

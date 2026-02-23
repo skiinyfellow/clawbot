@@ -398,12 +398,10 @@ def main():
     log(f"Loaded {len(data['trades'])} trades, capital: ${data.get('capital', 100):.2f}")
     sys.stdout.flush()
     last_heartbeat = datetime.now()
-    waiting_for_close = False
 
     # Check for open positions on startup
     open_on_startup = [t for t in data['trades'] if t.get('status') == 'OPEN']
     if open_on_startup:
-        waiting_for_close = True
         log(f"Found {len(open_on_startup)} open position(s)")
         send_telegram(f"🔄 Reconnected\n\nOpen positions: {len(open_on_startup)}")
 
@@ -423,6 +421,9 @@ def main():
             if PAUSED:
                 time.sleep(CHECK_INTERVAL)
                 continue
+
+            # FIRST: Check if ANY symbol has an open position (global check)
+            any_open_positions = [t for t in data['trades'] if t.get('status') == 'OPEN']
 
             for symbol in SYMBOLS:
                 log(f"Checking {symbol}...")
@@ -460,7 +461,8 @@ def main():
                                 log(f"🔴 {symbol} SHORT STOPPED")
                                 send_telegram(f"🔴 {symbol} STOPPED\nP&L: -{RISK_PCT*100}%")
                                 save_trades(data)
-                                waiting_for_close = False
+                                # Re-check for any open positions after closing
+                                any_open_positions = [t for t in data['trades'] if t.get('status') == 'OPEN']
                             elif current <= existing['target']:
                                 existing['status'] = 'TAKE_PROFIT'
                                 existing['close_time'] = datetime.now().isoformat()
@@ -470,7 +472,7 @@ def main():
                                 log(f"🟢 {symbol} SHORT TARGET HIT")
                                 send_telegram(f"🟢 {symbol} TARGET HIT\nP&L: +{RISK_PCT*100*RR_MULTIPLIER}%")
                                 save_trades(data)
-                                waiting_for_close = False
+                                any_open_positions = [t for t in data['trades'] if t.get('status') == 'OPEN']
                         else:  # LONG
                             if current <= existing['stop']:
                                 existing['status'] = 'STOPPED'
@@ -481,7 +483,7 @@ def main():
                                 log(f"🔴 {symbol} LONG STOPPED")
                                 send_telegram(f"🔴 {symbol} STOPPED\nP&L: -{RISK_PCT*100}%")
                                 save_trades(data)
-                                waiting_for_close = False
+                                any_open_positions = [t for t in data['trades'] if t.get('status') == 'OPEN']
                             elif current >= existing['target']:
                                 existing['status'] = 'TAKE_PROFIT'
                                 existing['close_time'] = datetime.now().isoformat()
@@ -491,10 +493,10 @@ def main():
                                 log(f"🟢 {symbol} LONG TARGET HIT")
                                 send_telegram(f"🟢 {symbol} TARGET HIT\nP&L: +{RISK_PCT*100*RR_MULTIPLIER}%")
                                 save_trades(data)
-                                waiting_for_close = False
+                                any_open_positions = [t for t in data['trades'] if t.get('status') == 'OPEN']
 
-                # Then check for new signals (if no open position)
-                if not waiting_for_close and signal_info and not open_positions:
+                # Then check for new signals (if no ANY open position globally)
+                if not any_open_positions and signal_info and not open_positions:
                     direction = 'SHORT' if signal_info['type'] == 'SWING_HIGH' else 'LONG'
                     entry = signal_info['current_price'] * (1 + SPREAD_PCT + FEE_PCT)
 
@@ -525,7 +527,8 @@ def main():
                     log(f"🟢 {symbol} {direction} @ ${entry:.2f}")
                     send_telegram(f"🟢 {symbol} {direction}\nEntry: ${entry:.2f}\nStop: ${stop:.2f}\nTarget: ${target:.2f}")
 
-                    waiting_for_close = True
+                    # Update any_open_positions so next symbols in loop know
+                    any_open_positions = [t for t in data['trades'] if t.get('status') == 'OPEN']
 
             # Heartbeat every 15 min
             if (datetime.now() - last_heartbeat).total_seconds() >= 900:

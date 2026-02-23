@@ -10,7 +10,7 @@ import pandas as pd
 import numpy as np
 
 # Config
-SYMBOLS = ['BTC-USD', 'QQQ', 'TSLA', 'SOL', 'ETH', 'XRP']
+SYMBOLS = ['BTC-USD', 'QQQ', 'TSLA', 'SOL', 'ETH', 'XRP', 'SPY', 'AMD', 'NVDA', 'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'META', 'NFLX', 'COIN', 'AVAX', 'DOT', 'ADA', 'LINK']
 TIMEFRAME = '5m'
 RISK_PCT = 0.03
 RR_MULTIPLIER = 3
@@ -22,8 +22,30 @@ SLIPPAGE_BUFFER = 0.001
 gate = ccxt.gate({'enableRateLimit': True})
 kucoin = ccxt.kucoin({'enableRateLimit': True})
 
-crypto_symbols = {'BTC-USD': ('BTC/USDT', kucoin), 'ETH-USD': ('ETH/USDT', kucoin), 'SOL': ('SOL/USDT', gate), 'XRP': ('XRP/USDT', gate)}
-stock_symbols = {'QQQ': ('QQQX/USDT', gate), 'TSLA': ('TSLAON/USDT', gate)}
+crypto_symbols = {
+    'BTC-USD': ('BTC/USDT', kucoin),
+    'ETH-USD': ('ETH/USDT', kucoin),
+    'SOL': ('SOL/USDT', gate),
+    'XRP': ('XRP/USDT', gate),
+    'COIN': ('COIN/USDT', gate),
+    'AVAX': ('AVAX/USDT', gate),
+    'DOT': ('DOT/USDT', gate),
+    'ADA': ('ADA/USDT', gate),
+    'LINK': ('LINK/USDT', gate),
+}
+stock_symbols = {
+    'QQQ': ('QQQX/USDT', gate),
+    'TSLA': ('TSLAON/USDT', gate),
+    'SPY': ('SPYX/USDT', gate),
+    'AMD': ('AMDUSDT', gate),
+    'NVDA': ('NVDAUSDT', gate),
+    'AAPL': ('AAPLUSDT', gate),
+    'MSFT': ('MSFTUSDT', gate),
+    'GOOGL': ('GOOGLUSDT', gate),
+    'AMZN': ('AMZNUSDT', gate),
+    'META': ('METAUSDT', gate),
+    'NFLX': ('NFLXUSDT', gate),
+}
 
 def fetch_ohlcv(symbol, timeframe, limit=2000):
     if symbol in crypto_symbols:
@@ -111,16 +133,22 @@ def run_backtest(symbol):
                     position = None
                 elif next_candle['high'] >= position['target']:
                     capital *= (1 + RISK_PCT * RR_MULTIPLIER)
-                    trades.append({'result': 'WIN', 'pnl_pct': RISK_PCT * 100 * RR_MULTIPLIER})
+                    exit_price = next_candle['high'] if direction == 'SHORT' else next_candle['low']
+                    pnl_points = (position['entry'] - exit_price) if direction == 'SHORT' else (exit_price - position['entry'])
+                    trades.append({'result': 'WIN', 'pnl_pct': RISK_PCT * 100 * RR_MULTIPLIER, 'entry': position['entry'], 'exit': exit_price, 'points': pnl_points})
                     position = None
             else:
                 if next_candle['high'] >= position['stop']:
                     capital *= (1 - RISK_PCT)
-                    trades.append({'result': 'STOP', 'pnl_pct': -RISK_PCT * 100})
+                    exit_price = next_candle['high']
+                    pnl_points = (position['entry'] - exit_price) if direction == 'SHORT' else (exit_price - position['entry'])
+                    trades.append({'result': 'STOP', 'pnl_pct': -RISK_PCT * 100, 'entry': position['entry'], 'exit': exit_price, 'points': pnl_points})
                     position = None
                 elif next_candle['low'] <= position['target']:
                     capital *= (1 + RISK_PCT * RR_MULTIPLIER)
-                    trades.append({'result': 'WIN', 'pnl_pct': RISK_PCT * 100 * RR_MULTIPLIER})
+                    exit_price = next_candle['low']
+                    pnl_points = (position['entry'] - exit_price) if direction == 'SHORT' else (exit_price - position['entry'])
+                    trades.append({'result': 'WIN', 'pnl_pct': RISK_PCT * 100 * RR_MULTIPLIER, 'entry': position['entry'], 'exit': exit_price, 'points': pnl_points})
                     position = None
 
         if not position:
@@ -136,7 +164,19 @@ def run_backtest(symbol):
             position = {'entry': entry_price, 'stop': stop, 'target': target, 'direction': direction}
 
     if position:
-        trades.append({'result': 'OPEN', 'pnl_pct': 0})
+        trades.append({'result': 'OPEN', 'pnl_pct': 0, 'points': 0})
+
+    # Print all trades with dollar PnL
+    print("\n--- TRADES ---")
+    sim_capital = 100
+    total_points = 0
+    for i, t in enumerate(trades):
+        if t['result'] != 'OPEN':
+            pnl_dollar = sim_capital * (t['pnl_pct'] / 100)
+            sim_capital += pnl_dollar
+            points = t.get('points', 0)
+            total_points += points
+            print(f"Trade {i+1}: {t['result']} | PnL: {t['pnl_pct']:+.1f}% (${pnl_dollar:+.2f}) | Points: {points:+.2f} | Cap: ${sim_capital:.2f}")
 
     if not trades:
         print(f"No trades")
@@ -151,8 +191,10 @@ def run_backtest(symbol):
     print(f"Trades: {total} | Wins: {wins} | Losses: {losses}")
     print(f"Win Rate: {win_rate:.1f}%")
     print(f"Return: {ret:.1f}%")
+    print(f"Total Points: {total_points:+.2f}")
+    print(f"Final Capital: ${sim_capital:.2f}")
 
-    return {'symbol': symbol, 'trades': total, 'wins': wins, 'losses': losses, 'win_rate': win_rate, 'return_pct': ret}
+    return {'symbol': symbol, 'trades': total, 'wins': wins, 'losses': losses, 'win_rate': win_rate, 'return_pct': ret, 'points': total_points, 'final_capital': sim_capital}
 
 print("CLAWBOT Backtest: SMA 18/360 Crossover")
 print("LONG: SMA 18 crosses above SMA 360")
@@ -168,12 +210,17 @@ for symbol in SYMBOLS:
 print("\n" + "="*60)
 print("SMA 18/360 CROSSOVER")
 print("="*60)
-print(f"\n{'Symbol':<10} {'Trades':<8} {'Wins':<6} {'Losses':<8} {'WR%':<8} {'Return%':<10}")
-print("-" * 55)
+print(f"\n{'Symbol':<10} {'Trades':<8} {'Wins':<6} {'Losses':<8} {'WR%':<8} {'Points':<12} {'Return%':<10}")
+print("-" * 70)
 for r in results:
-    print(f"{r['symbol']:<10} {r['trades']:<8} {r['wins']:<6} {r['losses']:<8} {r['win_rate']:<8.1f} {r['return_pct']:<10.1f}")
+    pts = r.get('points', 0)
+    print(f"{r['symbol']:<10} {r['trades']:<8} {r['wins']:<6} {r['losses']:<8} {r['win_rate']:<8.1f} {pts:<+12.2f} {r['return_pct']:<10.1f}")
 
 total_trades = sum(r['trades'] for r in results)
 total_wins = sum(r['wins'] for r in results)
+total_points = sum(r.get('points', 0) for r in results)
+total_capital = sum(r.get('final_capital', 100) for r in results)
 if total_trades > 0:
     print(f"\nTotal: {total_trades} trades | {total_wins/(total_trades)*100:.1f}% WR")
+    print(f"Total Points: {total_points:+.2f}")
+    print(f"Total Capital (each started $100): ${total_capital:.2f}")

@@ -12,7 +12,7 @@ import numpy as np
 from datetime import datetime, timezone, timedelta
 
 # Config
-SYMBOLS = ['BTC-USD', 'QQQ', 'TSLA', 'SOL', 'ETH', 'XRP']
+SYMBOLS = ['BTC-USD', 'QQQ', 'TSLA', 'SOL', 'ETH', 'XRP', 'SPY', 'AMD', 'NVDA', 'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'META', 'NFLX', 'COIN', 'AVAX', 'DOT', 'ADA', 'LINK']
 TIMEFRAME = '5m'
 RISK_PCT = 0.03
 RR_MULTIPLIER = 1.5
@@ -27,8 +27,30 @@ EST = timezone(timedelta(hours=-5))
 gate = ccxt.gate({'enableRateLimit': True})
 kucoin = ccxt.kucoin({'enableRateLimit': True})
 
-crypto_symbols = {'BTC-USD': ('BTC/USDT', kucoin), 'ETH-USD': ('ETH/USDT', kucoin), 'SOL': ('SOL/USDT', gate), 'XRP': ('XRP/USDT', gate)}
-stock_symbols = {'QQQ': ('QQQX/USDT', gate), 'TSLA': ('TSLAON/USDT', gate)}
+crypto_symbols = {
+    'BTC-USD': ('BTC/USDT', kucoin),
+    'ETH-USD': ('ETH/USDT', kucoin),
+    'SOL': ('SOL/USDT', gate),
+    'XRP': ('XRP/USDT', gate),
+    'COIN': ('COIN/USDT', gate),
+    'AVAX': ('AVAX/USDT', gate),
+    'DOT': ('DOT/USDT', gate),
+    'ADA': ('ADA/USDT', gate),
+    'LINK': ('LINK/USDT', gate),
+}
+stock_symbols = {
+    'QQQ': ('QQQX/USDT', gate),
+    'TSLA': ('TSLAON/USDT', gate),
+    'SPY': ('SPYX/USDT', gate),
+    'AMD': ('AMDUSDT', gate),
+    'NVDA': ('NVDAUSDT', gate),
+    'AAPL': ('AAPLUSDT', gate),
+    'MSFT': ('MSFTUSDT', gate),
+    'GOOGL': ('GOOGLUSDT', gate),
+    'AMZN': ('AMZNUSDT', gate),
+    'META': ('METAUSDT', gate),
+    'NFLX': ('NFLXUSDT', gate),
+}
 
 def fetch_ohlcv(symbol, timeframe, limit=2000):
     if symbol in crypto_symbols:
@@ -68,8 +90,18 @@ def detect_swings_with_gap_filter(df):
     if len(df) < 30:
         return df
 
+    # Track traded dates - only ONE trade per day
+    traded_today = set()
+
     for i in range(20, len(df)):
         current = df.iloc[i]
+
+        # Get today's date
+        today_date = current.name.date()
+
+        # Check if already traded today
+        if today_date in traded_today:
+            continue
 
         # Check if between 07:00-09:00 EST (12:00-14:00 UTC)
         current_time_utc = current.name
@@ -98,8 +130,12 @@ def detect_swings_with_gap_filter(df):
             # SHORT only if price > midnight (gap up)
             if current_price > midnight_price:
                 df.iloc[i, df.columns.get_loc('swing')] = 'SWING_HIGH'
+                traded_today.add(today_date)
         elif is_swing_low:
             # LONG only if price < midnight (gap down)
+            if current_price < midnight_price:
+                df.iloc[i, df.columns.get_loc('swing')] = 'SWING_LOW'
+                traded_today.add(today_date)
             if current_price < midnight_price:
                 df.iloc[i, df.columns.get_loc('swing')] = 'SWING_LOW'
 
