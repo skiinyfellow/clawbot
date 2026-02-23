@@ -8,6 +8,7 @@ import os
 import sys
 import time
 import requests
+import traceback
 from datetime import datetime
 
 # ===== CONFIG =====
@@ -77,9 +78,10 @@ stock_symbols = {'QQQ': ('QQQX/USDT', gate), 'TSLA': ('TSLAON/USDT', gate)}
 def send_telegram(msg):
     try:
         url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
+        log(f"Sending TG: {msg[:50]}...")
         requests.post(url, data={"chat_id": TELEGRAM_CHAT_ID, "text": msg}, timeout=10)
-    except:
-        pass
+    except Exception as e:
+        log(f"TG Error: {e}")
 
 def log(msg):
     print(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}", flush=True)
@@ -153,8 +155,10 @@ Risk: {RISK_PCT*100:.0f}% | RR: 1:{RR_MULTIPLIER}
         send_telegram("▶️ Trading resumed")
 
     elif cmd == '/positions':
+        log("Handling /positions")
         open_pos = [t for t in data['trades'] if t.get('status') == 'OPEN']
         if not open_pos:
+            log("No open positions - sending telegram")
             send_telegram("No open positions")
         else:
             msg = "📊 OPEN POSITIONS\n\n"
@@ -258,12 +262,18 @@ def check_commands():
         if resp.get('ok') and resp.get('result'):
             for u in resp.get('result', []):
                 upd_id = u.get('update_id', 0)
+                log(f"Telegram update: {upd_id}")
                 set_update_offset(upd_id + 1)
 
                 # Handle text commands
                 msg = u.get('message', {}).get('text', '')
                 if msg.startswith('/'):
-                    handle_command(msg)
+                    log(f"Processing command: {msg}")
+                    try:
+                        handle_command(msg)
+                    except Exception as e:
+                        log(f"Command error: {e}")
+                        send_telegram(f"Error: {e}")
 
                 # Handle callback buttons
                 cb = u.get('callback_query', {})
@@ -355,7 +365,10 @@ def check_symbol(symbol):
         df['atr'] = get_atr(df, ATR_PERIOD)
         df = detect_swings(df)
 
-        if df.iloc[-1]['swing']:
+        swing = df.iloc[-1]['swing']
+        log(f"  {symbol} swing: {swing}")
+
+        if swing:
             latest = df.iloc[-1]
             return {
                 'symbol': symbol,
@@ -369,6 +382,7 @@ def check_symbol(symbol):
         return None, str(e)
 
 def main():
+    global PAUSED, PAUSE_UNTIL
     load_settings()  # Load saved settings
 
     log("="*50)
@@ -523,11 +537,13 @@ def main():
 
         except Exception as e:
             log(f"ERROR: {e}")
+            log(f"TRACEBACK: {traceback.format_exc()}")
             try:
                 send_telegram(f"⚠️ Error: {e}")
             except:
                 pass
             time.sleep(CHECK_INTERVAL)
+            continue
 
 if __name__ == "__main__":
     main()
